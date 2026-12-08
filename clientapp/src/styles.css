@@ -96,6 +96,14 @@ body {
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 14px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.hcc-section-header > div {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 260px;
 }
 
 .hcc-section-title {
@@ -103,12 +111,28 @@ body {
   font-size: 18px;
   font-weight: 800;
   color: var(--hcc-navy);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .hcc-section-sub {
   margin: 2px 0 0;
   font-size: 13px;
   color: var(--hcc-muted);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 768px) {
+  .hcc-section-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .hcc-section-header .vc-export-bar {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
 }
 
 .hcc-form-grid {
