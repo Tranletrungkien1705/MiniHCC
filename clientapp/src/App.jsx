@@ -12,53 +12,45 @@ import MasterHubPage from './pages/MasterHubPage';
 
 const NAV_GROUPS = [
   {
-    group: 'Điều hành & KPI',
+    group: 'Tầng 1 · Đầu vào Xe VIN & Master (Input)',
     items: [
-      { key: 'dashboard', label: 'Tổng quan Điều hành HCC', icon: '📊', scope: 'overview' }
+      { key: 'dashboard', label: 'Tổng quan Điều hành HCC', icon: '📊', scope: 'overview' },
+      { key: 'garage', label: 'Đồng bộ Xe VIN & Garage KH', icon: '🚘', scope: 'zalo' },
+      { key: 'members', label: 'Đăng ký Hội viên (NĐ 13)', icon: '🪪', scope: 'zalo' },
+      ...MASTER_LIST.map((m) => ({
+        key: `master:${m.key}`,
+        label: m.shortLabel,
+        icon: '🗂️',
+        scope: 'master'
+      }))
     ]
   },
   {
-    group: 'Chăm sóc & Khảo sát',
+    group: 'Tầng 2 · Chăm sóc 72h, VIN & Xưởng 3S (Process)',
     items: [
-      { key: 'care72h', label: 'Chăm sóc 72h sau DV', icon: '📞', scope: '72h' },
-      { key: 'vin-survey', label: 'Khảo sát Giao xe VIN', icon: '🚗', scope: 'vin-survey' },
-      { key: 'reports', label: 'Báo cáo 72h & Xếp hạng ĐL', icon: '📈', scope: 'vin-survey' }
+      { key: 'care72h', label: 'Hàng đợi Chăm sóc 72h sau DV', icon: '📞', scope: '72h' },
+      { key: 'vin-survey', label: 'Khảo sát Giao xe theo VIN (NPS)', icon: '🚗', scope: 'vin-survey' },
+      { key: 'appointments', label: 'Lịch hẹn Dịch vụ Xưởng 3S', icon: '📅', scope: 'appointments' },
+      { key: 'ro-history', label: 'Tiến độ Xưởng RO', icon: '🔧', scope: 'appointments' },
+      { key: 'reminders', label: 'Nhắc Bảo dưỡng & CareCar', icon: '🔔', scope: 'appointments' }
     ]
   },
   {
-    group: 'Xưởng & Lịch hẹn',
+    group: 'Tầng 3 · Giải cứu No-Show, Khiếu nại & SLA (Approve)',
     items: [
-      { key: 'appointments', label: 'Lịch hẹn Dịch vụ', icon: '📅', scope: 'appointments' },
-      { key: 'noshows', label: 'Giải cứu No-Show', icon: '🚨', scope: 'appointments' },
-      { key: 'reminders', label: 'Nhắc Bảo dưỡng & CareCar', icon: '🔔', scope: 'appointments' },
-      { key: 'ro-history', label: 'Tiến độ Xưởng RO', icon: '🔧', scope: 'appointments' }
-    ]
-  },
-  {
-    group: 'Khiếu nại & Tổng đài',
-    items: [
-      { key: 'complaints', label: 'Khiếu nại & SLA', icon: '⚖️', scope: 'complaints' },
+      { key: 'noshows', label: 'Giải cứu Lịch hẹn No-Show', icon: '🚨', scope: 'appointments' },
+      { key: 'complaints', label: 'Xử lý Khiếu nại & Leo thang SLA', icon: '⚖️', scope: 'complaints' },
       { key: 'tickets', label: 'eTicket Hỗ trợ', icon: '🎫', scope: 'complaints' },
       { key: 'callbacks', label: 'Tổng đài Callback', icon: '🎧', scope: 'complaints' }
     ]
   },
   {
-    group: 'Zalo MiniApp & Hội viên',
+    group: 'Tầng 4 · Zalo MiniApp & Xếp hạng ĐL BI (Marketing & BI)',
     items: [
-      { key: 'zalo-campaigns', label: 'Chiến dịch Zalo ZNS', icon: '💬', scope: 'zalo' },
+      { key: 'zalo-campaigns', label: 'Chiến dịch Zalo ZNS & MiniApp', icon: '💬', scope: 'zalo' },
       { key: 'zalo-templates', label: 'Mẫu tin Zalo ZNS', icon: '🧩', scope: 'zalo' },
-      { key: 'members', label: 'Đăng ký Hội viên (NĐ 13)', icon: '🪪', scope: 'zalo' },
-      { key: 'garage', label: 'Garage Xe & Khách hàng', icon: '🚘', scope: 'zalo' }
+      { key: 'reports', label: 'Bảng xếp hạng ĐL & Báo cáo CSAT', icon: '📈', scope: 'vin-survey' }
     ]
-  },
-  {
-    group: 'Danh mục Master Hub',
-    items: MASTER_LIST.map((m) => ({
-      key: `master:${m.key}`,
-      label: m.shortLabel,
-      icon: '🗂️',
-      scope: 'master'
-    }))
   }
 ];
 

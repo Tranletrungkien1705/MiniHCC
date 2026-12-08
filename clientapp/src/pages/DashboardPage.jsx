@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { VinaDataGrid, VinaExportBar } from '../vinacore-ui';
+import React, { useEffect, useMemo, useState } from 'react';
+import { VinaDataGrid, VinaExportBar, VinaWorkflowMap } from '../vinacore-ui';
 import { apiFetch, downloadFile } from '../api';
 
 export default function DashboardPage({ onNavigate, refreshKey, onNotify }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
+  const [activeStepId, setActiveStepId] = useState('hcc-b2-72h');
 
   useEffect(() => {
     let active = true;
@@ -48,8 +49,110 @@ export default function DashboardPage({ onNavigate, refreshKey, onNotify }) {
   const maxTrend = Math.max(10, ...trends.flatMap((t) => [t.calls72h, t.surveysCompleted, t.appointmentsBooked]));
   const leaderboard = d.dealerLeaderboard || [];
 
+  const pending72h = Math.max(0, Number(d.total72hQueue || 0) - Number(d.completed72hCalls || 0));
+  const unrescuedNoShows = Math.max(0, Number(d.totalNoShows || 0) - Number(d.rescuedNoShows || 0));
+  const openComplaints = Number(d.openComplaints || 0);
+  const workflowSteps = [
+    {
+      id: 'hcc-b1-vin',
+      stepNo: 1,
+      phase: 'input',
+      title: 'Đồng bộ Dữ liệu Xe VIN & Xưởng 3S',
+      subtitle: 'Đồng bộ hồ sơ Garage xe VIN, chủ xe & danh mục Đại lý 3S',
+      role: 'Hệ thống',
+      count: d.totalAppointments ?? 0,
+      countLabel: 'lịch hẹn',
+      status: 'ok',
+      navKey: 'garage'
+    },
+    {
+      id: 'hcc-b2-72h',
+      stepNo: 2,
+      phase: 'process',
+      title: 'Hàng đợi Gọi Chăm sóc 72h sau Dịch vụ',
+      subtitle: 'Gọi hậu kiểm 72h sau RO, chấm CSAT & chuyển tự động nếu điểm thấp',
+      role: 'CSKH',
+      count: pending72h > 0 ? pending72h : (d.total72hQueue ?? 0),
+      countLabel: pending72h > 0 ? 'chờ gọi' : 'hồ sơ',
+      status: pending72h > 0 ? 'warn' : 'ok',
+      navKey: 'care72h'
+    },
+    {
+      id: 'hcc-b3-vin',
+      stepNo: 3,
+      phase: 'process',
+      title: 'Khảo sát Giao xe theo VIN (NPS)',
+      subtitle: 'Thu thập điểm NPS theo từng số VIN khi bàn giao xe mới',
+      role: 'CSKH',
+      count: `${d.completedVinSurveys ?? 0}/${d.totalVinSurveys ?? 0}`,
+      countLabel: 'VIN',
+      status: 'ok',
+      navKey: 'vin-survey'
+    },
+    {
+      id: 'hcc-b4-noshow',
+      stepNo: 4,
+      phase: 'approve',
+      title: 'Giải cứu Lịch hẹn No-Show & Đặt lại',
+      subtitle: 'Điều phối gọi nhắc khách lỡ hẹn & đặt lại slot xưởng dịch vụ',
+      role: 'Điều phối',
+      count: unrescuedNoShows > 0 ? unrescuedNoShows : (d.totalNoShows ?? 0),
+      countLabel: unrescuedNoShows > 0 ? 'cần cứu' : 'No-Show',
+      status: unrescuedNoShows > 0 ? 'warn' : 'ok',
+      navKey: 'noshows'
+    },
+    {
+      id: 'hcc-b5-complaint',
+      stepNo: 5,
+      phase: 'approve',
+      title: 'Xử lý Khiếu nại & Leo thang SLA',
+      subtitle: 'Theo dõi phiếu khiếu nại, eTicket & cảnh báo vi phạm SLA',
+      role: 'Trưởng ca',
+      count: openComplaints,
+      countLabel: 'đang mở',
+      status: Number(d.slaBreachedComplaints || 0) > 0 ? 'danger' : openComplaints > 0 ? 'warn' : 'ok',
+      navKey: 'complaints'
+    },
+    {
+      id: 'hcc-b6-zalo',
+      stepNo: 6,
+      phase: 'finance',
+      phaseLabel: '4. Marketing & ZNS',
+      title: 'Chiến dịch Zalo ZNS & MiniApp',
+      subtitle: 'Gửi ZNS nhắc bảo dưỡng, khảo sát & đồng bộ hội viên Zalo',
+      role: 'Marketing',
+      count: `${d.zaloDeliveryRate ?? 0}%`,
+      countLabel: 'tới tay',
+      status: 'ok',
+      navKey: 'zalo-campaigns'
+    },
+    {
+      id: 'hcc-b7-bi',
+      stepNo: 7,
+      phase: 'done',
+      title: 'Bảng xếp hạng Đại lý & Báo cáo CSAT',
+      subtitle: 'Xếp hạng chất lượng 3S theo CSAT/NPS & xuất Excel/PDF',
+      role: 'Quản lý',
+      count: leaderboard.length,
+      countLabel: 'đại lý',
+      status: 'ok',
+      navKey: 'reports'
+    }
+  ];
+
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '16px', minWidth: 0, maxWidth: '100%' }}>
+      <VinaWorkflowMap
+        title="Luồng Chăm sóc Khách hàng Hyundai Care Center & Zalo MiniApp (7 Bước)"
+        subtitle="Từ Đồng bộ Xe VIN & Xưởng 3S → Gọi 72h → Khảo sát VIN → Giải cứu No-Show → Khiếu nại SLA → Zalo ZNS → Xếp hạng Đại lý."
+        steps={workflowSteps}
+        activeStepId={activeStepId}
+        onSelectStep={(step) => {
+          setActiveStepId(step.id);
+          if (step?.navKey) onNavigate?.(step.navKey);
+        }}
+      />
+
       <div className="hcc-section-header">
         <div>
           <h2 className="hcc-section-title">Trung tâm Điều hành Chăm sóc Khách hàng &amp; Zalo MiniApp</h2>
