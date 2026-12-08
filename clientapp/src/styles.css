@@ -103,7 +103,7 @@ body {
 .hcc-section-header > div {
   min-width: 0;
   max-width: 100%;
-  flex: 1 1 260px;
+  flex: 1 1 auto;
 }
 
 .hcc-section-title {

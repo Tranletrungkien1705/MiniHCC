@@ -49,7 +49,7 @@ export default function DashboardPage({ onNavigate, refreshKey, onNotify }) {
   const leaderboard = d.dealerLeaderboard || [];
 
   return (
-    <div style={{ display: 'grid', gap: '16px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '16px', minWidth: 0, maxWidth: '100%' }}>
       <div className="hcc-section-header">
         <div>
           <h2 className="hcc-section-title">Trung tâm Điều hành Chăm sóc Khách hàng &amp; Zalo MiniApp</h2>
