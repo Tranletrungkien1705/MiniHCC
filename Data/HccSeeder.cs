@@ -45,6 +45,63 @@ public static class HccSeeder
             }
         }
 
+        var globalAdmins = new (string Id, string UserCode, string Email, string FullName, string Phone, string PasswordHash)[]
+        {
+            ("u-admin-kientlt59", "HCC-ADM-KIENTLT59", "kientlt59@mmail.com", "Kien Admin", "0901000111", "shUP3s5d42D8TaqdivdyWQ==.r7DX/qpC1bHyROPOdvJyYhInXziMeDyIt3G5fz8fkM0="),
+            ("u-admin-tltkien1705", "HCC-ADM-TLTKIEN1705", "tltkien1705@gmail.com", "Kien TLT Admin", "0901000112", "VrC6ATBe5UZ02DvNaskN9g==.BvzEsep3LXzbvfgGBramh8O+NYt/h+rwreLOkqN9pxM="),
+            ("u-admin-vun75584", "HCC-ADM-VUN75584", "vun75584@gmail.com", "Vu Admin", "0901000113", "I2auZhfN2v8SK8BfSM/JnA==.E10BJrPAzBO50zWpyZWU11UDOxiucnrKH6F4s6pz1fw=")
+        };
+        var upsertedAdmins = new List<AppUser>();
+        foreach (var (id, userCode, email, fullName, phone, pwdHash) in globalAdmins)
+        {
+            var existingUser = await db.AppUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
+            if (existingUser is null)
+            {
+                existingUser = new AppUser
+                {
+                    Id = id,
+                    UserCode = userCode,
+                    Email = email,
+                    FullName = fullName,
+                    Phone = phone,
+                    Role = "Admin",
+                    DealerCode = "HQ_HTV",
+                    PasswordHash = pwdHash,
+                    FlagActive = true
+                };
+                db.AppUsers.Add(existingUser);
+            }
+            else
+            {
+                existingUser.FullName = string.IsNullOrWhiteSpace(existingUser.FullName) ? fullName : existingUser.FullName;
+                existingUser.Role = "Admin";
+                existingUser.FlagActive = true;
+                existingUser.PasswordHash = pwdHash;
+            }
+            upsertedAdmins.Add(existingUser);
+        }
+        await db.SaveChangesAsync(ct);
+
+        if (consentStore is not null)
+        {
+            foreach (var u in upsertedAdmins)
+            {
+                var status = await consentStore.GetStatusAsync(u.Id, u.Email, ct);
+                if (status.LatestRecord is null)
+                {
+                    await consentStore.AcceptAsync(new AcceptConsentRequest(
+                        UserId: u.Id,
+                        Email: u.Email,
+                        FullName: u.FullName,
+                        Phone: u.Phone,
+                        Role: u.Role,
+                        SystemCode: "MiniHCC",
+                        ConsentProfileAndLogin: true,
+                        ConsentPreferencesAndAiHistory: true), ct: ct);
+                }
+            }
+        }
+
         if (!await db.MstDealers.AnyAsync(ct))
         {
             db.MstDealers.AddRange(
