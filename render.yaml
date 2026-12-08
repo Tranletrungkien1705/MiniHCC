@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: minihcc
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: AI_PROVIDER
+        value: auto
+      - key: PORT
+        value: "8080"

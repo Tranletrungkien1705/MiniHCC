@@ -1,0 +1,510 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using ClosedXML.Excel;
+using VinaCore.Core.Consent;
+using VinaCore.Core.Copilot;
+using VinaCore.Core.Data;
+using Xunit;
+
+namespace MiniHCC.Tests;
+
+public sealed class MiniHccEnterpriseTests
+{
+    private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
+
+    private static async Task<string> LoginAsAsync(HttpClient client, string email, string password = "Hcc@2026")
+    {
+        var resp = await client.PostAsJsonAsync("/api/auth/login", new { email, password });
+        resp.EnsureSuccessStatusCode();
+        var doc = await resp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        return doc.GetProperty("token").GetString()!;
+    }
+
+    [Fact]
+    public async Task T01_Healthz_Returns200Immediately()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var resp = await client.GetAsync("/healthz");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+
+        var body = await resp.Content.ReadAsStringAsync();
+        Assert.Contains("\"status\":\"ok\"", body);
+        Assert.Contains("MiniHCC", body);
+    }
+
+    [Fact]
+    public async Task T02_SpaIndex_ServesPureReactHtml_WithZeroLegacyStrings()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var resp = await client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var html = await resp.Content.ReadAsStringAsync();
+
+        Assert.Contains("<div id=\"root\"></div>", html);
+        Assert.Contains("MiniHCC", html);
+        Assert.DoesNotContain("idoc" + "Net", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("e" + "Core", html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task T03_Dashboard_ReturnsSeededKpisAndDealerLeaderboard()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var resp = await client.GetAsync("/api/dashboard");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+
+        var doc = await resp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        Assert.True(doc.GetProperty("total72hQueue").GetInt32() >= 18);
+        Assert.True(doc.GetProperty("totalVinSurveys").GetInt32() >= 18);
+        Assert.True(doc.GetProperty("dealerLeaderboard").GetArrayLength() >= 6);
+        Assert.True(doc.GetProperty("dailyTrends").GetArrayLength() >= 6);
+    }
+
+    [Fact]
+    public async Task T04_Care72h_LowScore_AutoEscalatesToComplaintAndEticket()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var resp = await client.PostAsJsonAsync("/api/care72h/CSI72-2605-001/call", new
+        {
+            satisfactionScore = 2,
+            outcome = "Không hài lòng",
+            talkTimeSec = 185,
+            remark = "Xe còn rung lắc sau bảo dưỡng",
+            escalateToComplaint = false
+        });
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+
+        var body = await resp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        Assert.Equal("E", body.GetProperty("item").GetProperty("cusCareStatus").GetString());
+        var compCode = body.GetProperty("escalatedComplaint").GetProperty("complaintCode").GetString();
+        var ticketId = body.GetProperty("ticket").GetProperty("ticketID").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(compCode));
+        Assert.False(string.IsNullOrWhiteSpace(ticketId));
+
+        var complaints = await client.GetFromJsonAsync<JsonElement>("/api/complaints");
+        Assert.Contains(complaints.EnumerateArray(), c => c.GetProperty("complaintCode").GetString() == compCode);
+    }
+
+    [Fact]
+    public async Task T05_Care72h_HighScore_CompletesWithoutEscalation_AndUpdatesSummaryReport()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var resp = await client.PostAsJsonAsync("/api/care72h/CSI72-2605-002/call", new
+        {
+            satisfactionScore = 5,
+            outcome = "Rất hài lòng",
+            talkTimeSec = 95,
+            remark = "CVDV tư vấn chu đáo",
+            escalateToComplaint = false
+        });
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+
+        var body = await resp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        Assert.Equal("F", body.GetProperty("item").GetProperty("cusCareStatus").GetString());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("escalatedComplaint").ValueKind);
+
+        var rpt = await client.GetFromJsonAsync<JsonElement>("/api/reports/care72h-summary");
+        Assert.True(rpt.GetArrayLength() >= 6);
+    }
+
+    [Fact]
+    public async Task T06_VinSurvey_BatchImport_SendZalo_SubmitAndDealerReport()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var importResp = await client.PostAsJsonAsync("/api/vin-surveys/import", new
+        {
+            items = new[]
+            {
+                new
+                {
+                    dealerCode = "HYUNDAI_HN",
+                    dlrContractNo = "HDMB-TEST-01",
+                    salesManName = "Nguyễn Thành Công",
+                    customerNameBuyer = "Lê Hoàng Anh",
+                    customerPhoneBuyer = "0909888777",
+                    customerEmailBuyer = "hoanganh@vinamail.vn",
+                    vin = "KMHJC81DXSU999001",
+                    plateNo = "30K-990.01",
+                    modelCode = "SANTAFE",
+                    modelName = "Hyundai Santa Fe Hybrid 2026",
+                    colorName = "Trắng"
+                }
+            }
+        });
+        Assert.Equal(HttpStatusCode.OK, importResp.StatusCode);
+        var imported = await importResp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        var dealNo = imported[0].GetProperty("dealNo").GetString()!;
+
+        var znsResp = await client.PostAsync($"/api/vin-surveys/{dealNo}/send-zalo", null);
+        Assert.Equal(HttpStatusCode.OK, znsResp.StatusCode);
+
+        var submitResp = await client.PostAsJsonAsync($"/api/vin-surveys/{dealNo}/submit", new
+        {
+            ratingSale = 5,
+            ratingVehicle = 5,
+            npsScore = 10,
+            surveyChannel = "Zalo ZNS",
+            remark = "Bàn giao xe rất chuyên nghiệp"
+        });
+        Assert.Equal(HttpStatusCode.OK, submitResp.StatusCode);
+        var submitted = await submitResp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        Assert.True(submitted.GetProperty("flagZaloSurvey").GetBoolean());
+        Assert.Equal(10, submitted.GetProperty("npsScore").GetInt32());
+
+        var dealerRpt = await client.GetFromJsonAsync<JsonElement>("/api/reports/vin-survey-by-dealer");
+        Assert.True(dealerRpt.GetArrayLength() >= 6);
+    }
+
+    [Fact]
+    public async Task T07_Appointment_MarkNoShow_AutoCreatesNoShowAndRescueRebooks()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var createResp = await client.PostAsJsonAsync("/api/appointments", new
+        {
+            dealerCode = "HYUNDAI_SG",
+            appointmentType = "BDĐK",
+            appointmentDTimeUtc = DateTimeOffset.UtcNow.AddHours(6),
+            customerName = "Phạm Tuấn Kiệt",
+            customerPhone = "0908777666",
+            plateNo = "51K-777.66",
+            vin = "KMHJC81DXSU777666",
+            modelName = "Hyundai Custin 2.0T",
+            appointmentRequest = "Bảo dưỡng 20.000 km"
+        });
+        Assert.Equal(HttpStatusCode.OK, createResp.StatusCode);
+        var apt = await createResp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        var aptCode = apt.GetProperty("appointmentCodeSys").GetString()!;
+
+        var nsPatch = await client.PatchAsJsonAsync($"/api/appointments/{aptCode}/status", new { status = "N" });
+        Assert.Equal(HttpStatusCode.OK, nsPatch.StatusCode);
+
+        var noShows = await client.GetFromJsonAsync<JsonElement>("/api/noshows");
+        var matchedNs = noShows.EnumerateArray().FirstOrDefault(n => n.GetProperty("vin").GetString() == "KMHJC81DXSU777666");
+        Assert.Equal(JsonValueKind.Object, matchedNs.ValueKind);
+        var nsCode = matchedNs.GetProperty("noShowCodeSys").GetString()!;
+
+        var rescueResp = await client.PostAsJsonAsync($"/api/noshows/{nsCode}/rescue", new
+        {
+            newAppointmentDTimeUtc = DateTimeOffset.UtcNow.AddDays(2),
+            serviceAdvisor = "CVDV Trần Bảo",
+            remark = "Đã gọi mời khách quay lại khoang Express"
+        });
+        Assert.Equal(HttpStatusCode.OK, rescueResp.StatusCode);
+        var rescueData = await rescueResp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        Assert.Equal("B", rescueData.GetProperty("noShow").GetProperty("noShowStatus").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(rescueData.GetProperty("rebookedAppointment").GetProperty("appointmentCodeSys").GetString()));
+    }
+
+    [Fact]
+    public async Task T08_ComplaintsAndCallbacks_LifecycleAndCallDetailReport()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var createResp = await client.PostAsJsonAsync("/api/complaints", new
+        {
+            dealerCode = "HYUNDAI_HN",
+            customerName = "Đỗ Thành Đạt",
+            customerPhone = "0907555444",
+            plateNo = "30K-555.44",
+            vin = "KMHJC81DXSU555444",
+            modelName = "Hyundai Palisade",
+            complaintTagCode = "TRE_HEN",
+            complaintLevelCode = "L1",
+            complaintSourceName = "Hotline 1900",
+            complaintDescriptions = "Trễ hẹn giao xe 2 giờ"
+        });
+        Assert.Equal(HttpStatusCode.OK, createResp.StatusCode);
+        var created = await createResp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        var code = created.GetProperty("complaint").GetProperty("complaintCodeSys").GetString()!;
+
+        var resolveResp = await client.PatchAsJsonAsync($"/api/complaints/{code}/status", new
+        {
+            status = "F",
+            processDescription = "Đã bàn giao xe và tặng gói bảo dưỡng"
+        });
+        Assert.Equal(HttpStatusCode.OK, resolveResp.StatusCode);
+        var resolved = await resolveResp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        Assert.Equal("F", resolved.GetProperty("complaintStatus").GetString());
+
+        var rptCall = await client.GetFromJsonAsync<JsonElement>("/api/reports/call-detail");
+        Assert.True(rptCall.GetArrayLength() >= 6);
+    }
+
+    [Fact]
+    public async Task T09_ZaloCampaign_DispatchIncrementsSentAndDelivered()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var beforeList = await client.GetFromJsonAsync<JsonElement>("/api/zalo-campaigns");
+        var first = beforeList[0];
+        var code = first.GetProperty("zaloCpnCode").GetString()!;
+        var beforeSent = first.GetProperty("sentCount").GetInt32();
+
+        var dispatchResp = await client.PostAsJsonAsync($"/api/zalo-campaigns/{code}/dispatch", new
+        {
+            additionalRecipients = 40
+        });
+        Assert.Equal(HttpStatusCode.OK, dispatchResp.StatusCode);
+        var after = await dispatchResp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        Assert.Equal(beforeSent + 40, after.GetProperty("sentCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task T10_MasterDataHub_FullCrudAcrossDealersAndModels()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var listDealers = await client.GetFromJsonAsync<JsonElement>("/api/masters/dealers");
+        Assert.True(listDealers.GetArrayLength() >= 10);
+
+        var createDealer = await client.PostAsJsonAsync("/api/masters/dealers", new
+        {
+            dealerCode = "HYUNDAI_TEST99",
+            dealerName = "Hyundai Test 99",
+            region = "Miền Bắc",
+            provinceName = "Bắc Ninh",
+            hotline = "0222-388-9999",
+            serviceBayCount = 14,
+            managerName = "Lê Văn Test",
+            email = "test99@vinahcc.vn",
+            flagActive = true
+        });
+        Assert.Equal(HttpStatusCode.OK, createDealer.StatusCode);
+
+        var updateDealer = await client.PutAsJsonAsync("/api/masters/dealers/HYUNDAI_TEST99", new
+        {
+            dealerCode = "HYUNDAI_TEST99",
+            dealerName = "Hyundai Bắc Ninh 3S",
+            region = "Miền Bắc",
+            provinceName = "Bắc Ninh",
+            hotline = "0222-388-9999",
+            serviceBayCount = 18,
+            managerName = "Lê Văn Test",
+            email = "test99@vinahcc.vn",
+            flagActive = true
+        });
+        Assert.Equal(HttpStatusCode.OK, updateDealer.StatusCode);
+        var updated = await updateDealer.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        Assert.Equal("Hyundai Bắc Ninh 3S", updated.GetProperty("dealerName").GetString());
+
+        var delDealer = await client.DeleteAsync("/api/masters/dealers/HYUNDAI_TEST99");
+        Assert.Equal(HttpStatusCode.OK, delDealer.StatusCode);
+
+        var carModels = await client.GetFromJsonAsync<JsonElement>("/api/masters/car-models");
+        Assert.True(carModels.GetArrayLength() >= 10);
+    }
+
+    [Fact]
+    public async Task T11_ExportPdf_ReturnsValidPdfMagicBytes_AcrossAllScopes()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        foreach (var scope in new[] { "overview", "72h", "vin-survey" })
+        {
+            var resp = await client.GetAsync($"/api/export/pdf?scope={scope}");
+            Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+            Assert.Equal("application/pdf", resp.Content.Headers.ContentType?.MediaType);
+            var bytes = await resp.Content.ReadAsByteArrayAsync();
+            Assert.True(bytes.Length > 2000);
+            Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
+        }
+    }
+
+    [Fact]
+    public async Task T12_ExportExcel_ReturnsValidXlsxZipMagicBytes_AndReadableSheets()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var resp = await client.GetAsync("/api/export/excel?scope=overview");
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var bytes = await resp.Content.ReadAsByteArrayAsync();
+        Assert.True(bytes.Length > 2500);
+        Assert.Equal((byte)'P', bytes[0]);
+        Assert.Equal((byte)'K', bytes[1]);
+
+        using var ms = new MemoryStream(bytes);
+        using var wb = new XLWorkbook(ms);
+        Assert.True(wb.Worksheets.Count >= 4);
+        Assert.Equal("DieuHanh_KPI", wb.Worksheet(1).Name);
+    }
+
+    [Fact]
+    public async Task T13_TwoTierConsent_Enforces400WhenTier1Missing_OnAuthAndMemberRegistration()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        // Auth register without Tier 1 -> 400
+        var badAuth = await client.PostAsJsonAsync("/api/auth/register", new
+        {
+            email = "newuser@vinahcc.vn",
+            password = "Password@123",
+            fullName = "Nguyễn Thanh Bình",
+            phone = "0903111222",
+            role = "CareAgent",
+            dealerCode = "HYUNDAI_HN",
+            consentProfileAndLogin = false,
+            consentPreferencesAndAiHistory = true
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, badAuth.StatusCode);
+        var badAuthBody = await badAuth.Content.ReadAsStringAsync();
+        Assert.Contains("CONSENT_TIER1_REQUIRED", badAuthBody);
+
+        // MiniApp Member registration without Tier 1 -> 400
+        var badMember = await client.PostAsJsonAsync("/api/members", new
+        {
+            dlCodeRegis = "HYUNDAI_HN",
+            customerName = "Trần Văn Khách",
+            customerPhoneNo = "0904222333",
+            customerEmail = "member_new@vinamail.vn",
+            genderName = "Nam",
+            provinceName = "Hà Nội",
+            carNo = "30K-123.45",
+            vin = "KMHJC81DXSU888111",
+            modelName = "Hyundai Creta",
+            consentProfileAndLogin = false,
+            consentPreferencesAndAiHistory = false
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, badMember.StatusCode);
+
+        // With Tier 1 checked -> 200 OK & consent stored in VinaCoreUserConsents
+        var okMember = await client.PostAsJsonAsync("/api/members", new
+        {
+            dlCodeRegis = "HYUNDAI_HN",
+            customerName = "Trần Văn Khách",
+            customerPhoneNo = "0904222333",
+            customerEmail = "member_new@vinamail.vn",
+            genderName = "Nam",
+            provinceName = "Hà Nội",
+            carNo = "30K-123.45",
+            vin = "KMHJC81DXSU888111",
+            modelName = "Hyundai Creta",
+            consentProfileAndLogin = true,
+            consentPreferencesAndAiHistory = true
+        });
+        Assert.Equal(HttpStatusCode.OK, okMember.StatusCode);
+
+        var statusResp = await client.GetFromJsonAsync<ConsentStatusResponse>("/api/v1/consent/me?email=member_new@vinamail.vn");
+        Assert.NotNull(statusResp);
+        Assert.True(statusResp!.HasAcceptedTier1);
+        Assert.True(statusResp.HasAcceptedTier2);
+    }
+
+    [Fact]
+    public async Task T14_Copilot_EnforcesRbac_ForGuestCareAgentAndZaloMarketer()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        // Guest cannot invoke protected tools -> 403
+        var guestBlocked = await client.PostAsJsonAsync("/api/v1/copilot/chat", new
+        {
+            message = "Danh sách cần gọi CSKH 72h"
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, guestBlocked.StatusCode);
+
+        // ZaloMarketer cannot run log_72h_care_result -> 403
+        var zaloToken = await LoginAsAsync(client, "zalo@vinahcc.vn");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", zaloToken);
+        var zaloBlocked = await client.PostAsJsonAsync("/api/v1/copilot/chat", new
+        {
+            message = "Ghi nhận kết quả gọi 72h CSI72-2605-001 đạt 5 điểm"
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, zaloBlocked.StatusCode);
+
+        // CareAgent can run list_due_72h_calls (200) but is blocked from dispatch_zalo_zns_survey (403)
+        var careToken = await LoginAsAsync(client, "care72h@vinahcc.vn");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", careToken);
+
+        var careAllowed = await client.PostAsJsonAsync("/api/v1/copilot/chat", new
+        {
+            message = "Danh sách cần gọi CSKH 72h"
+        });
+        Assert.Equal(HttpStatusCode.OK, careAllowed.StatusCode);
+        var careBody = await careAllowed.Content.ReadFromJsonAsync<CopilotChatResponse>(JsonOpts);
+        Assert.Equal("list_due_72h_calls", careBody!.ToolExecuted);
+        Assert.NotNull(careBody.Table);
+
+        var careBlocked = await client.PostAsJsonAsync("/api/v1/copilot/chat", new
+        {
+            message = "Gửi Zalo ZNS chiến dịch ZCP-2605-001 50 khách"
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, careBlocked.StatusCode);
+    }
+
+    [Fact]
+    public async Task T15_Copilot_ConfirmBeforeWrite_StagesAndExecutesOnlyAfterConfirm()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        var careToken = await LoginAsAsync(client, "care72h@vinahcc.vn");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", careToken);
+
+        var beforeApts = await client.GetFromJsonAsync<JsonElement>("/api/appointments");
+        var beforeCount = beforeApts.GetArrayLength();
+
+        // Step 1: Mutating request stages PendingAction without writing DB
+        var stageResp = await client.PostAsJsonAsync("/api/v1/copilot/chat", new
+        {
+            message = "Đặt lịch hẹn bảo dưỡng cho anh Hùng 0903888999 ngày mai"
+        });
+        Assert.Equal(HttpStatusCode.OK, stageResp.StatusCode);
+        var staged = await stageResp.Content.ReadFromJsonAsync<CopilotChatResponse>(JsonOpts);
+        Assert.NotNull(staged!.PendingAction);
+        Assert.Equal("create_appointment", staged.PendingAction!.ToolName);
+
+        var midApts = await client.GetFromJsonAsync<JsonElement>("/api/appointments");
+        Assert.Equal(beforeCount, midApts.GetArrayLength());
+
+        // Different user cannot confirm CareAgent's pending action
+        var adminToken = await LoginAsAsync(client, "admin@vinahcc.vn");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var hijackResp = await client.PostAsync($"/api/v1/copilot/confirm/{staged.PendingAction.ActionId}", null);
+        Assert.Equal(HttpStatusCode.Forbidden, hijackResp.StatusCode);
+
+        // Original owner confirms -> executes once and persists to DB!
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", careToken);
+        var confirmResp = await client.PostAsync($"/api/v1/copilot/confirm/{staged.PendingAction.ActionId}", null);
+        Assert.Equal(HttpStatusCode.OK, confirmResp.StatusCode);
+        var confirmed = await confirmResp.Content.ReadFromJsonAsync<CopilotChatResponse>(JsonOpts);
+        Assert.Equal("create_appointment", confirmed!.ToolExecuted);
+        Assert.False(string.IsNullOrWhiteSpace(confirmed.EntityCode));
+
+        var afterApts = await client.GetFromJsonAsync<JsonElement>("/api/appointments");
+        Assert.Equal(beforeCount + 1, afterApts.GetArrayLength());
+    }
+
+    [Fact]
+    public void T16_DbUtil_ToNpgsql_ParsesPostgresUriCleanly()
+    {
+        var npgsql = VinaDbUtil.ToNpgsql("postgres://hcc_user:Sec%402026@ep-neon.aws.neon.tech:5432/minihcc?sslmode=require");
+        Assert.Contains("Host=ep-neon.aws.neon.tech", npgsql);
+        Assert.Contains("Database=minihcc", npgsql);
+        Assert.Contains("Username=hcc_user", npgsql);
+        Assert.Contains("Password=Sec@2026", npgsql);
+        Assert.True(VinaDbUtil.IsPostgreSql(npgsql));
+    }
+}
