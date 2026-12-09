@@ -166,7 +166,8 @@ public sealed class HccAuthService
             new(ClaimTypes.Name, user.FullName),
             new("role", user.Role),
             new(ClaimTypes.Role, user.Role),
-            new("dealer_code", user.DealerCode ?? string.Empty)
+            new("dealer_code", user.DealerCode ?? string.Empty),
+            new("tenant", string.IsNullOrWhiteSpace(user.DealerCode) ? "VinaCore" : user.DealerCode!)
         };
 
         var creds = new SigningCredentials(GetSigningKey(), SecurityAlgorithms.HmacSha256);
@@ -205,7 +206,7 @@ public sealed class HccAuthService
                 Email: email,
                 FullName: fullName,
                 Roles: roles,
-                TenantId: user.FindFirstValue("dealer_code"),
+                TenantId: user.FindFirstValue("dealer_code") ?? user.FindFirstValue("tenant"),
                 IpAddress: http.Connection.RemoteIpAddress?.ToString());
         }
 

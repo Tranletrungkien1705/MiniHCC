@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -9,6 +10,7 @@ using MiniHCC.Data;
 using MiniHCC.Endpoints;
 using MiniHCC.Services;
 using VinaCore.Core;
+using VinaCore.Core.Auth;
 using VinaCore.Core.Consent;
 using VinaCore.Core.Copilot;
 using VinaCore.Core.Data;
@@ -34,32 +36,105 @@ builder.Services.AddDbContext<AppDbContext>(opts =>
     else opts.UseSqlite(resolvedConn);
 });
 
+builder.Services.AddHttpClient();
+
 var jwtSecret = Environment.GetEnvironmentVariable("JWT_SECRET")
     ?? builder.Configuration["Jwt:Secret"]
     ?? "MiniHCC_VinaCore_2026_Enterprise_Customer_Care_Jwt_Key_!98765";
 var signingKey = new SymmetricSecurityKey(SHA256.HashData(Encoding.UTF8.GetBytes(jwtSecret)));
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(opts =>
+var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
+var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "service-secret-demo";
+
+static string? ExtractBearerOrCookieToken(HttpContext ctx)
+{
+    var auth = ctx.Request.Headers.Authorization.ToString();
+    if (auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
     {
-        opts.TokenValidationParameters = new TokenValidationParameters
+        return auth["Bearer ".Length..].Trim();
+    }
+    if (ctx.Request.Cookies.TryGetValue("vc_access_token", out var cookieToken) && !string.IsNullOrWhiteSpace(cookieToken))
+    {
+        return cookieToken.Trim();
+    }
+    return null;
+}
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultScheme = "MultiJwt";
+    options.DefaultChallengeScheme = "MultiJwt";
+})
+.AddPolicyScheme("MultiJwt", "Local or MiniSSO JWT", options =>
+{
+    options.ForwardDefaultSelector = ctx =>
+    {
+        var token = ExtractBearerOrCookieToken(ctx);
+        if (!string.IsNullOrWhiteSpace(token))
         {
-            ValidateIssuer = true,
-            ValidIssuer = "MiniHCC",
-            ValidateAudience = true,
-            ValidAudience = "MiniHCC",
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = signingKey,
-            ValidateLifetime = true,
-            NameClaimType = "name",
-            RoleClaimType = "role"
-        };
-    });
+            try
+            {
+                var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
+                if (string.Equals(jwt.Issuer, "MiniHCC", StringComparison.Ordinal))
+                {
+                    return "LocalJwt";
+                }
+            }
+            catch { }
+        }
+        return "MiniSsoJwt";
+    };
+})
+.AddJwtBearer("LocalJwt", opts =>
+{
+    opts.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = "MiniHCC",
+        ValidateAudience = true,
+        ValidAudience = "MiniHCC",
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = signingKey,
+        ValidateLifetime = true,
+        NameClaimType = "name",
+        RoleClaimType = "role"
+    };
+    opts.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = ctx =>
+        {
+            ctx.Token ??= ExtractBearerOrCookieToken(ctx.HttpContext);
+            return Task.CompletedTask;
+        }
+    };
+})
+.AddJwtBearer("MiniSsoJwt", o =>
+{
+    o.Authority = ssoAuthority;
+    o.RequireHttpsMetadata = ssoAuthority.StartsWith("https", StringComparison.OrdinalIgnoreCase);
+    o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = ssoAuthority,
+        ValidateAudience = false,
+        ValidateLifetime = true,
+        NameClaimType = "name",
+        RoleClaimType = "role"
+    };
+    o.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = ctx =>
+        {
+            ctx.Token ??= ExtractBearerOrCookieToken(ctx.HttpContext);
+            return Task.CompletedTask;
+        }
+    };
+});
 builder.Services.AddAuthorization();
 
 builder.Services.Configure<ForwardedHeadersOptions>(opts =>
 {
-    opts.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    opts.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
     opts.KnownIPNetworks.Clear();
     opts.KnownProxies.Clear();
 });
@@ -149,6 +224,12 @@ app.UseStaticFiles();
 
 // Platform & Domain Endpoints
 app.UseVinaCorePlatform();
+app.MapVinaSsoAuthEndpoints(o =>
+{
+    o.Authority = ssoAuthority;
+    o.LegacyPasswordClientSecret = ssoClientSecret;
+    o.EnableLegacyPasswordLoginApi = false;
+});
 app.MapHccEndpoints();
 app.MapMasterEndpoints();
 

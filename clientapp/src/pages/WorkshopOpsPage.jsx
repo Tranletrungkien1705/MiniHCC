@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { VinaDataGrid } from '../vinacore-ui';
+import { VinaDataGrid, useVinaPageExport } from '../vinacore-ui';
 import { apiFetch, downloadFile } from '../api';
+import HccModal from '../components/HccModal';
 
 const APT_STATUS = {
   P: { text: 'Mới tạo', cls: 'hcc-badge-muted' },
@@ -11,7 +12,30 @@ const APT_STATUS = {
   N: { text: 'No-Show', cls: 'hcc-badge-danger' }
 };
 
-export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKey, onNotify }) {
+const EXPORT_META = {
+  appointments: {
+    scope: 'appointments',
+    title: 'Lịch hẹn Dịch vụ Xưởng 3S',
+    file: 'MiniHCC_LichHenDichVu'
+  },
+  noshows: {
+    scope: 'noshows',
+    title: 'Giải cứu Lịch hẹn No-Show',
+    file: 'MiniHCC_GiaiCuuNoShow'
+  },
+  reminders: {
+    scope: 'reminders',
+    title: 'Nhắc Bảo dưỡng & Chiến dịch CareCar',
+    file: 'MiniHCC_NhacBaoDuong'
+  },
+  'ro-history': {
+    scope: 'ro-history',
+    title: 'Tiến độ Sửa chữa Xưởng RO',
+    file: 'MiniHCC_TienDoXuongRO'
+  }
+};
+
+export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKey, onNotify, onTabChange }) {
   const [tab, setTab] = useState(initialTab);
   const [appointments, setAppointments] = useState([]);
   const [noShows, setNoShows] = useState([]);
@@ -38,6 +62,21 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
+
+  const activeExport = EXPORT_META[tab] || EXPORT_META.appointments;
+  useVinaPageExport(
+    {
+      title: activeExport.title,
+      onExportExcel: () => downloadFile(`/api/export/excel?scope=${encodeURIComponent(activeExport.scope)}`, `${activeExport.file}.xlsx`),
+      onExportPdf: () => downloadFile(`/api/export/pdf?scope=${encodeURIComponent(activeExport.scope)}`, `${activeExport.file}.pdf`)
+    },
+    [tab]
+  );
+
+  const selectTab = (next) => {
+    setTab(next);
+    onTabChange?.(next);
+  };
 
   const loadAll = async () => {
     try {
@@ -89,7 +128,7 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
       });
       onNotify?.(
         status === 'N'
-          ? `Đã đánh dấu No-Show & tự động đưa vào hàng đợi giải cứu!`
+          ? 'Đã đánh dấu No-Show & tự động đưa vào hàng đợi giải cứu!'
           : `Đã cập nhật trạng thái lịch hẹn ${row.appointmentCodeSys}.`
       );
       await loadAll();
@@ -144,15 +183,6 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
     }
   };
 
-  const exportFile = async (fmt) => {
-    try {
-      await downloadFile(`/api/export/${fmt}?scope=appointments`, `MiniHCC_LichHen_NoShow.${fmt === 'excel' ? 'xlsx' : 'pdf'}`);
-      onNotify?.(`Đã xuất file ${fmt.toUpperCase()} Lịch hẹn & No-Show.`);
-    } catch (e) {
-      onNotify?.(e.message, true);
-    }
-  };
-
   return (
     <div style={{ display: 'grid', gap: '14px' }}>
       <div className="hcc-section-header">
@@ -165,16 +195,16 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
       </div>
 
       <div className="hcc-tab-strip">
-        <button type="button" className={`hcc-tab-btn ${tab === 'appointments' ? 'active' : ''}`} onClick={() => setTab('appointments')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'appointments' ? 'active' : ''}`} onClick={() => selectTab('appointments')}>
           Lịch hẹn Dịch vụ (HCCAppointment)
         </button>
-        <button type="button" className={`hcc-tab-btn ${tab === 'noshows' ? 'active' : ''}`} onClick={() => setTab('noshows')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'noshows' ? 'active' : ''}`} onClick={() => selectTab('noshows')}>
           Giải cứu No-Show (HCCNoShow)
         </button>
-        <button type="button" className={`hcc-tab-btn ${tab === 'reminders' ? 'active' : ''}`} onClick={() => setTab('reminders')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'reminders' ? 'active' : ''}`} onClick={() => selectTab('reminders')}>
           Nhắc Bảo dưỡng &amp; CareCar
         </button>
-        <button type="button" className={`hcc-tab-btn ${tab === 'ro-history' ? 'active' : ''}`} onClick={() => setTab('ro-history')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'ro-history' ? 'active' : ''}`} onClick={() => selectTab('ro-history')}>
           Tiến độ Xưởng RO (SerRO)
         </button>
       </div>
@@ -183,8 +213,6 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
         <VinaDataGrid
           rows={appointments}
           rowKey={(r) => r.appointmentCodeSys}
-          onExportExcel={() => exportFile('excel')}
-          onExportPdf={() => exportFile('pdf')}
           toolbarExtra={
             <button type="button" className="vc-btn vc-btn-primary" onClick={() => setNewAptOpen(true)}>
               + Đặt lịch hẹn mới
@@ -230,8 +258,6 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
         <VinaDataGrid
           rows={noShows}
           rowKey={(r) => r.noShowCodeSys}
-          onExportExcel={() => exportFile('excel')}
-          onExportPdf={() => exportFile('pdf')}
           columns={[
             { key: 'noShowCodeSys', header: 'Mã No-Show', nowrap: true },
             { key: 'dealerName', header: 'Đại lý' },
@@ -270,8 +296,6 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
           <VinaDataGrid
             rows={reminders}
             rowKey={(r) => r.cusReminderCodeSys}
-            onExportExcel={() => exportFile('excel')}
-            onExportPdf={() => exportFile('pdf')}
             columns={[
               { key: 'cusReminderCodeSys', header: 'Mã Nhắc', nowrap: true },
               { key: 'cusReminderType', header: 'Loại nhắc' },
@@ -319,8 +343,6 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
         <VinaDataGrid
           rows={roList}
           rowKey={(r) => r.roNo}
-          onExportExcel={() => exportFile('excel')}
-          onExportPdf={() => exportFile('pdf')}
           columns={[
             { key: 'roNo', header: 'Số RO', nowrap: true },
             { key: 'dealerName', header: 'Đại lý' },
@@ -355,73 +377,68 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
       ) : null}
 
       {newAptOpen ? (
-        <div className="vc-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setNewAptOpen(false)}>
-          <div className="vc-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Đặt Lịch hẹn Dịch vụ Mới</h3>
-            <form onSubmit={createAppointment} style={{ display: 'grid', gap: '12px' }}>
-              <div className="hcc-form-grid">
-                <div className="hcc-field">
-                  <label>Mã Đại lý</label>
-                  <input value={aptForm.dealerCode} onChange={(e) => setAptForm({ ...aptForm, dealerCode: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Loại lịch hẹn</label>
-                  <select value={aptForm.appointmentType} onChange={(e) => setAptForm({ ...aptForm, appointmentType: e.target.value })}>
-                    <option value="BDĐK">Bảo dưỡng định kỳ</option>
-                    <option value="BDNHANH">Bảo dưỡng nhanh 60 phút</option>
-                    <option value="SUACHUA">Sửa chữa chung</option>
-                    <option value="DONGSON">Đồng sơn &amp; Bảo hiểm</option>
-                  </select>
-                </div>
-                <div className="hcc-field">
-                  <label>Tên khách hàng *</label>
-                  <input value={aptForm.customerName} onChange={(e) => setAptForm({ ...aptForm, customerName: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Số điện thoại *</label>
-                  <input value={aptForm.customerPhone} onChange={(e) => setAptForm({ ...aptForm, customerPhone: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Biển số xe</label>
-                  <input value={aptForm.plateNo} onChange={(e) => setAptForm({ ...aptForm, plateNo: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Dòng xe</label>
-                  <input value={aptForm.modelName} onChange={(e) => setAptForm({ ...aptForm, modelName: e.target.value })} required />
-                </div>
+        <HccModal title="Đặt Lịch hẹn Dịch vụ Mới" onClose={() => setNewAptOpen(false)}>
+          <form onSubmit={createAppointment} style={{ display: 'grid', gap: '12px' }}>
+            <div className="hcc-form-grid">
+              <div className="hcc-field">
+                <label>Mã Đại lý</label>
+                <input value={aptForm.dealerCode} onChange={(e) => setAptForm({ ...aptForm, dealerCode: e.target.value })} required />
               </div>
               <div className="hcc-field">
-                <label>Yêu cầu dịch vụ</label>
-                <textarea rows="2" value={aptForm.appointmentRequest} onChange={(e) => setAptForm({ ...aptForm, appointmentRequest: e.target.value })} />
+                <label>Loại lịch hẹn</label>
+                <select value={aptForm.appointmentType} onChange={(e) => setAptForm({ ...aptForm, appointmentType: e.target.value })}>
+                  <option value="BDĐK">Bảo dưỡng định kỳ</option>
+                  <option value="BDNHANH">Bảo dưỡng nhanh 60 phút</option>
+                  <option value="SUACHUA">Sửa chữa chung</option>
+                  <option value="DONGSON">Đồng sơn &amp; Bảo hiểm</option>
+                </select>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" className="vc-btn" onClick={() => setNewAptOpen(false)}>Hủy</button>
-                <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Xác nhận đặt lịch</button>
+              <div className="hcc-field">
+                <label>Tên khách hàng *</label>
+                <input value={aptForm.customerName} onChange={(e) => setAptForm({ ...aptForm, customerName: e.target.value })} required />
               </div>
-            </form>
-          </div>
-        </div>
+              <div className="hcc-field">
+                <label>Số điện thoại *</label>
+                <input value={aptForm.customerPhone} onChange={(e) => setAptForm({ ...aptForm, customerPhone: e.target.value })} required />
+              </div>
+              <div className="hcc-field">
+                <label>Biển số xe</label>
+                <input value={aptForm.plateNo} onChange={(e) => setAptForm({ ...aptForm, plateNo: e.target.value })} required />
+              </div>
+              <div className="hcc-field">
+                <label>Dòng xe</label>
+                <input value={aptForm.modelName} onChange={(e) => setAptForm({ ...aptForm, modelName: e.target.value })} required />
+              </div>
+            </div>
+            <div className="hcc-field">
+              <label>Yêu cầu dịch vụ</label>
+              <textarea rows="2" value={aptForm.appointmentRequest} onChange={(e) => setAptForm({ ...aptForm, appointmentRequest: e.target.value })} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="vc-btn" onClick={() => setNewAptOpen(false)}>Hủy</button>
+              <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Xác nhận đặt lịch</button>
+            </div>
+          </form>
+        </HccModal>
       ) : null}
 
       {rescueTarget ? (
-        <div className="vc-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setRescueTarget(null)}>
-          <div className="vc-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Giải cứu No-Show · {rescueTarget.noShowCodeSys}</h3>
-            <p style={{ fontSize: '13px', color: '#475569' }}>
-              Khách hàng: <strong>{rescueTarget.customerName}</strong> ({rescueTarget.customerPhone}) · {rescueTarget.plateNo}
-            </p>
-            <form onSubmit={rescueNoShow} style={{ display: 'grid', gap: '12px' }}>
-              <div className="hcc-field">
-                <label>Ghi chú ưu đãi đặt lại lịch</label>
-                <textarea rows="3" value={rescueRemark} onChange={(e) => setRescueRemark(e.target.value)} />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" className="vc-btn" onClick={() => setRescueTarget(null)}>Đóng</button>
-                <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Đặt lại lịch hẹn mới</button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <HccModal
+          title={`Giải cứu No-Show · ${rescueTarget.noShowCodeSys}`}
+          subtitle={`Khách hàng: ${rescueTarget.customerName} (${rescueTarget.customerPhone}) · ${rescueTarget.plateNo}`}
+          onClose={() => setRescueTarget(null)}
+        >
+          <form onSubmit={rescueNoShow} style={{ display: 'grid', gap: '12px' }}>
+            <div className="hcc-field">
+              <label>Ghi chú ưu đãi đặt lại lịch</label>
+              <textarea rows="3" value={rescueRemark} onChange={(e) => setRescueRemark(e.target.value)} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="vc-btn" onClick={() => setRescueTarget(null)}>Đóng</button>
+              <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Đặt lại lịch hẹn mới</button>
+            </div>
+          </form>
+        </HccModal>
       ) : null}
     </div>
   );

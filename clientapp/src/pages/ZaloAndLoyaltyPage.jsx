@@ -1,8 +1,32 @@
 import React, { useEffect, useState } from 'react';
-import { VinaConsentCheckbox, VinaDataGrid, validateVinaConsentState } from '../vinacore-ui';
+import { VinaConsentCheckbox, VinaDataGrid, useVinaPageExport, validateVinaConsentState } from '../vinacore-ui';
 import { apiFetch, downloadFile } from '../api';
+import HccModal from '../components/HccModal';
 
-export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refreshKey, onNotify }) {
+const EXPORT_META = {
+  'zalo-campaigns': {
+    scope: 'zalo-campaigns',
+    title: 'Chiến dịch Zalo ZNS & MiniApp',
+    file: 'MiniHCC_ChienDichZaloZNS'
+  },
+  'zalo-templates': {
+    scope: 'zalo-templates',
+    title: 'Mẫu tin Zalo ZNS',
+    file: 'MiniHCC_MauTinZaloZNS'
+  },
+  members: {
+    scope: 'members',
+    title: 'Đăng ký Hội viên Zalo MiniApp (NĐ 13/2023)',
+    file: 'MiniHCC_DangKyHoiVien'
+  },
+  garage: {
+    scope: 'garage',
+    title: 'Garage Xe & Thẻ Hội viên Hyundai',
+    file: 'MiniHCC_GarageXeKhachHang'
+  }
+};
+
+export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refreshKey, onNotify, onTabChange }) {
   const [tab, setTab] = useState(initialTab);
   const [campaigns, setCampaigns] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -31,6 +55,21 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
+
+  const activeExport = EXPORT_META[tab] || EXPORT_META['zalo-campaigns'];
+  useVinaPageExport(
+    {
+      title: activeExport.title,
+      onExportExcel: () => downloadFile(`/api/export/excel?scope=${encodeURIComponent(activeExport.scope)}`, `${activeExport.file}.xlsx`),
+      onExportPdf: () => downloadFile(`/api/export/pdf?scope=${encodeURIComponent(activeExport.scope)}`, `${activeExport.file}.pdf`)
+    },
+    [tab]
+  );
+
+  const selectTab = (next) => {
+    setTab(next);
+    onTabChange?.(next);
+  };
 
   const loadAll = async () => {
     try {
@@ -113,15 +152,6 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
     }
   };
 
-  const exportFile = async (fmt) => {
-    try {
-      await downloadFile(`/api/export/${fmt}?scope=zalo`, `MiniHCC_HoiVien_Zalo.${fmt === 'excel' ? 'xlsx' : 'pdf'}`);
-      onNotify?.(`Đã xuất file ${fmt.toUpperCase()} Zalo MiniApp & Hội viên.`);
-    } catch (e) {
-      onNotify?.(e.message, true);
-    }
-  };
-
   return (
     <div style={{ display: 'grid', gap: '14px' }}>
       <div className="hcc-section-header">
@@ -134,16 +164,16 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
       </div>
 
       <div className="hcc-tab-strip">
-        <button type="button" className={`hcc-tab-btn ${tab === 'zalo-campaigns' ? 'active' : ''}`} onClick={() => setTab('zalo-campaigns')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'zalo-campaigns' ? 'active' : ''}`} onClick={() => selectTab('zalo-campaigns')}>
           Chiến dịch Zalo ZNS
         </button>
-        <button type="button" className={`hcc-tab-btn ${tab === 'zalo-templates' ? 'active' : ''}`} onClick={() => setTab('zalo-templates')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'zalo-templates' ? 'active' : ''}`} onClick={() => selectTab('zalo-templates')}>
           Mẫu tin Zalo (ZaloTemplate)
         </button>
-        <button type="button" className={`hcc-tab-btn ${tab === 'members' ? 'active' : ''}`} onClick={() => setTab('members')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'members' ? 'active' : ''}`} onClick={() => selectTab('members')}>
           Đăng ký Hội viên (NĐ 13/2023)
         </button>
-        <button type="button" className={`hcc-tab-btn ${tab === 'garage' ? 'active' : ''}`} onClick={() => setTab('garage')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'garage' ? 'active' : ''}`} onClick={() => selectTab('garage')}>
           Garage Xe &amp; Hội viên (SerCustomerCar)
         </button>
       </div>
@@ -152,8 +182,6 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
         <VinaDataGrid
           rows={campaigns}
           rowKey={(r) => r.zaloCpnCode}
-          onExportExcel={() => exportFile('excel')}
-          onExportPdf={() => exportFile('pdf')}
           columns={[
             { key: 'zaloCpnCode', header: 'Mã CD', nowrap: true },
             { key: 'zaloCpnName', header: 'Tên Chiến dịch' },
@@ -181,8 +209,6 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
         <VinaDataGrid
           rows={templates}
           rowKey={(r) => r.templateId}
-          onExportExcel={() => exportFile('excel')}
-          onExportPdf={() => exportFile('pdf')}
           columns={[
             { key: 'templateId', header: 'Template ID', nowrap: true },
             { key: 'templateName', header: 'Tên mẫu Zalo' },
@@ -199,8 +225,6 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
         <VinaDataGrid
           rows={members}
           rowKey={(r) => r.reqMemberRegisterCode}
-          onExportExcel={() => exportFile('excel')}
-          onExportPdf={() => exportFile('pdf')}
           toolbarExtra={
             <button type="button" className="vc-btn vc-btn-primary" onClick={() => setMemOpen(true)}>
               + Đăng ký Hội viên MiniApp
@@ -245,8 +269,6 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
         <VinaDataGrid
           rows={garage}
           rowKey={(r) => r.vin}
-          onExportExcel={() => exportFile('excel')}
-          onExportPdf={() => exportFile('pdf')}
           columns={[
             { key: 'customerCode', header: 'Mã KH', nowrap: true },
             { key: 'customerName', header: 'Chủ xe' },
@@ -263,70 +285,67 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
       ) : null}
 
       {memOpen ? (
-        <div className="vc-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setMemOpen(false)}>
-          <div className="vc-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Đăng ký Thẻ Hội viên Zalo MiniApp (NĐ 13/2023)</h3>
-            {memApiErr ? (
-              <div role="alert" style={{ padding: '10px', borderRadius: '8px', background: '#fef2f2', color: '#b91c1c', fontSize: '13px', fontWeight: 600, marginBottom: '10px' }}>
-                {memApiErr}
+        <HccModal title="Đăng ký Thẻ Hội viên Zalo MiniApp (NĐ 13/2023)" onClose={() => setMemOpen(false)}>
+          {memApiErr ? (
+            <div role="alert" style={{ padding: '10px', borderRadius: '8px', background: '#fef2f2', color: '#b91c1c', fontSize: '13px', fontWeight: 600, marginBottom: '10px' }}>
+              {memApiErr}
+            </div>
+          ) : null}
+          <form onSubmit={submitMemberRegister} style={{ display: 'grid', gap: '12px' }}>
+            <div className="hcc-form-grid">
+              <div className="hcc-field">
+                <label>Đại lý đăng ký</label>
+                <input value={memForm.dlCodeRegis} onChange={(e) => setMemForm({ ...memForm, dlCodeRegis: e.target.value })} required />
               </div>
-            ) : null}
-            <form onSubmit={submitMemberRegister} style={{ display: 'grid', gap: '12px' }}>
-              <div className="hcc-form-grid">
-                <div className="hcc-field">
-                  <label>Đại lý đăng ký</label>
-                  <input value={memForm.dlCodeRegis} onChange={(e) => setMemForm({ ...memForm, dlCodeRegis: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Họ và tên Hội viên *</label>
-                  <input value={memForm.customerName} onChange={(e) => setMemForm({ ...memForm, customerName: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Số điện thoại *</label>
-                  <input value={memForm.customerPhoneNo} onChange={(e) => setMemForm({ ...memForm, customerPhoneNo: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Email cá nhân *</label>
-                  <input type="email" value={memForm.customerEmail} onChange={(e) => setMemForm({ ...memForm, customerEmail: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Biển số xe *</label>
-                  <input value={memForm.carNo} onChange={(e) => setMemForm({ ...memForm, carNo: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Số VIN *</label>
-                  <input value={memForm.vin} onChange={(e) => setMemForm({ ...memForm, vin: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Dòng xe</label>
-                  <input value={memForm.modelName} onChange={(e) => setMemForm({ ...memForm, modelName: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Tỉnh / Thành phố</label>
-                  <input value={memForm.provinceName} onChange={(e) => setMemForm({ ...memForm, provinceName: e.target.value })} />
-                </div>
+              <div className="hcc-field">
+                <label>Họ và tên Hội viên *</label>
+                <input value={memForm.customerName} onChange={(e) => setMemForm({ ...memForm, customerName: e.target.value })} required />
               </div>
+              <div className="hcc-field">
+                <label>Số điện thoại *</label>
+                <input value={memForm.customerPhoneNo} onChange={(e) => setMemForm({ ...memForm, customerPhoneNo: e.target.value })} required />
+              </div>
+              <div className="hcc-field">
+                <label>Email cá nhân *</label>
+                <input type="email" value={memForm.customerEmail} onChange={(e) => setMemForm({ ...memForm, customerEmail: e.target.value })} required />
+              </div>
+              <div className="hcc-field">
+                <label>Biển số xe *</label>
+                <input value={memForm.carNo} onChange={(e) => setMemForm({ ...memForm, carNo: e.target.value })} required />
+              </div>
+              <div className="hcc-field">
+                <label>Số VIN *</label>
+                <input value={memForm.vin} onChange={(e) => setMemForm({ ...memForm, vin: e.target.value })} required />
+              </div>
+              <div className="hcc-field">
+                <label>Dòng xe</label>
+                <input value={memForm.modelName} onChange={(e) => setMemForm({ ...memForm, modelName: e.target.value })} required />
+              </div>
+              <div className="hcc-field">
+                <label>Tỉnh / Thành phố</label>
+                <input value={memForm.provinceName} onChange={(e) => setMemForm({ ...memForm, provinceName: e.target.value })} />
+              </div>
+            </div>
 
-              <VinaConsentCheckbox
-                consentProfileAndLogin={memForm.consentProfileAndLogin}
-                consentPreferencesAndAiHistory={memForm.consentPreferencesAndAiHistory}
-                onChangeTier1={(v) => {
-                  setMemForm((prev) => ({ ...prev, consentProfileAndLogin: v }));
-                  if (v) setMemConsentErr(false);
-                }}
-                onChangeTier2={(v) => setMemForm((prev) => ({ ...prev, consentPreferencesAndAiHistory: v }))}
-                showError={memConsentErr}
-              />
+            <VinaConsentCheckbox
+              consentProfileAndLogin={memForm.consentProfileAndLogin}
+              consentPreferencesAndAiHistory={memForm.consentPreferencesAndAiHistory}
+              onChangeTier1={(v) => {
+                setMemForm((prev) => ({ ...prev, consentProfileAndLogin: v }));
+                if (v) setMemConsentErr(false);
+              }}
+              onChangeTier2={(v) => setMemForm((prev) => ({ ...prev, consentPreferencesAndAiHistory: v }))}
+              showError={memConsentErr}
+            />
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" className="vc-btn" onClick={() => setMemOpen(false)}>Đóng</button>
-                <button type="submit" className="vc-btn vc-btn-primary" disabled={busy || !memForm.consentProfileAndLogin}>
-                  {busy ? 'Đang lưu...' : 'Đăng ký Hội viên'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="vc-btn" onClick={() => setMemOpen(false)}>Đóng</button>
+              <button type="submit" className="vc-btn vc-btn-primary" disabled={busy || !memForm.consentProfileAndLogin}>
+                {busy ? 'Đang lưu...' : 'Đăng ký Hội viên'}
+              </button>
+            </div>
+          </form>
+        </HccModal>
       ) : null}
     </div>
   );

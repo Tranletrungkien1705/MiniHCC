@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export function VinaMobileDrawer({
   open,
   onClose,
+  collapsed = false,
+  onToggleCollapse = null,
   brandTitle = 'VinaCore',
   navItems = [],
   activeKey,
@@ -10,6 +12,8 @@ export function VinaMobileDrawer({
   footerSlot = null,
   children
 }) {
+  const downOnBackdrop = useRef(false);
+
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (e) => {
@@ -29,24 +33,45 @@ export function VinaMobileDrawer({
       {open ? (
         <div
           className="vc-mobile-backdrop mobile-nav-backdrop"
-          onClick={onClose}
+          onMouseDown={(e) => {
+            downOnBackdrop.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (downOnBackdrop.current && e.target === e.currentTarget) {
+              onClose?.();
+            }
+            downOnBackdrop.current = false;
+          }}
           aria-hidden="true"
         />
       ) : null}
       <aside
-        className={`vc-sidebar ${open ? 'mobile-open' : ''}`}
+        className={`vc-sidebar ${collapsed ? 'collapsed' : ''} ${open ? 'mobile-open' : ''}`}
         aria-label="Thanh điều hướng chính"
       >
         <div className="vc-sidebar-header">
           <span className="vc-sidebar-brand">{brandTitle}</span>
-          <button
-            type="button"
-            className="vc-sidebar-close"
-            onClick={onClose}
-            aria-label="Đóng menu"
-          >
-            ✕
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            {onToggleCollapse ? (
+              <button
+                type="button"
+                className="vc-collapse-btn"
+                onClick={onToggleCollapse}
+                title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+                aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+              >
+                ⇄
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="vc-sidebar-close"
+              onClick={onClose}
+              aria-label="Đóng menu"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         <nav className="vc-sidebar-nav">

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { VinaDataGrid } from '../vinacore-ui';
+import { VinaDataGrid, useVinaPageExport } from '../vinacore-ui';
 import { apiFetch, downloadFile } from '../api';
+import HccModal from '../components/HccModal';
 
 const COMP_STATUS = {
   P: { text: 'Mới tiếp nhận', cls: 'hcc-badge-danger' },
@@ -10,7 +11,25 @@ const COMP_STATUS = {
   C: { text: 'Đã đóng', cls: 'hcc-badge-muted' }
 };
 
-export default function ComplaintsAndCallPage({ initialTab = 'complaints', refreshKey, onNotify }) {
+const EXPORT_META = {
+  complaints: {
+    scope: 'complaints',
+    title: 'Quản lý Khiếu nại & Leo thang SLA',
+    file: 'MiniHCC_KhieuNaiSLA'
+  },
+  tickets: {
+    scope: 'tickets',
+    title: 'Danh sách eTicket Hỗ trợ',
+    file: 'MiniHCC_eTicketHoTro'
+  },
+  callbacks: {
+    scope: 'callbacks',
+    title: 'Tổng đài Callback & Báo cáo Cuộc gọi',
+    file: 'MiniHCC_TongDaiCallback'
+  }
+};
+
+export default function ComplaintsAndCallPage({ initialTab = 'complaints', refreshKey, onNotify, onTabChange }) {
   const [tab, setTab] = useState(initialTab);
   const [complaints, setComplaints] = useState([]);
   const [tickets, setTickets] = useState([]);
@@ -35,6 +54,21 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
+
+  const activeExport = EXPORT_META[tab] || EXPORT_META.complaints;
+  useVinaPageExport(
+    {
+      title: activeExport.title,
+      onExportExcel: () => downloadFile(`/api/export/excel?scope=${encodeURIComponent(activeExport.scope)}`, `${activeExport.file}.xlsx`),
+      onExportPdf: () => downloadFile(`/api/export/pdf?scope=${encodeURIComponent(activeExport.scope)}`, `${activeExport.file}.pdf`)
+    },
+    [tab]
+  );
+
+  const selectTab = (next) => {
+    setTab(next);
+    onTabChange?.(next);
+  };
 
   const loadAll = async () => {
     try {
@@ -105,15 +139,6 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
     }
   };
 
-  const exportFile = async (fmt) => {
-    try {
-      await downloadFile(`/api/export/${fmt}?scope=complaints`, `MiniHCC_KhieuNai.${fmt === 'excel' ? 'xlsx' : 'pdf'}`);
-      onNotify?.(`Đã xuất file ${fmt.toUpperCase()} Khiếu nại.`);
-    } catch (e) {
-      onNotify?.(e.message, true);
-    }
-  };
-
   return (
     <div style={{ display: 'grid', gap: '14px' }}>
       <div className="hcc-section-header">
@@ -126,13 +151,13 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
       </div>
 
       <div className="hcc-tab-strip">
-        <button type="button" className={`hcc-tab-btn ${tab === 'complaints' ? 'active' : ''}`} onClick={() => setTab('complaints')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'complaints' ? 'active' : ''}`} onClick={() => selectTab('complaints')}>
           Khiếu nại &amp; SLA (HCCComplaint)
         </button>
-        <button type="button" className={`hcc-tab-btn ${tab === 'tickets' ? 'active' : ''}`} onClick={() => setTab('tickets')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'tickets' ? 'active' : ''}`} onClick={() => selectTab('tickets')}>
           eTicket Hỗ trợ (ETTicket)
         </button>
-        <button type="button" className={`hcc-tab-btn ${tab === 'callbacks' ? 'active' : ''}`} onClick={() => setTab('callbacks')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'callbacks' ? 'active' : ''}`} onClick={() => selectTab('callbacks')}>
           Tổng đài Callback &amp; Báo cáo Call
         </button>
       </div>
@@ -141,8 +166,6 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
         <VinaDataGrid
           rows={complaints}
           rowKey={(r) => r.complaintCodeSys}
-          onExportExcel={() => exportFile('excel')}
-          onExportPdf={() => exportFile('pdf')}
           toolbarExtra={
             <button type="button" className="vc-btn vc-btn-primary" onClick={() => setNewCompOpen(true)}>
               + Mở Khiếu nại mới
@@ -189,8 +212,6 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
         <VinaDataGrid
           rows={tickets}
           rowKey={(r) => r.ticketID}
-          onExportExcel={() => exportFile('excel')}
-          onExportPdf={() => exportFile('pdf')}
           columns={[
             { key: 'ticketID', header: 'Mã Ticket', nowrap: true },
             { key: 'ticketName', header: 'Tiêu đề xử lý' },
@@ -209,8 +230,6 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
           <VinaDataGrid
             rows={callbacks}
             rowKey={(r) => r.callBackId}
-            onExportExcel={() => exportFile('excel')}
-            onExportPdf={() => exportFile('pdf')}
             columns={[
               { key: 'callBackId', header: 'Mã Callback', nowrap: true },
               { key: 'dealerName', header: 'Đại lý' },
@@ -266,55 +285,52 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
       ) : null}
 
       {newCompOpen ? (
-        <div className="vc-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setNewCompOpen(false)}>
-          <div className="vc-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Mở Hồ sơ Khiếu nại &amp; eTicket Mới</h3>
-            <form onSubmit={createComplaint} style={{ display: 'grid', gap: '12px' }}>
-              <div className="hcc-form-grid">
-                <div className="hcc-field">
-                  <label>Mã Đại lý</label>
-                  <input value={compForm.dealerCode} onChange={(e) => setCompForm({ ...compForm, dealerCode: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Mức độ SLA</label>
-                  <select value={compForm.complaintLevelCode} onChange={(e) => setCompForm({ ...compForm, complaintLevelCode: e.target.value })}>
-                    <option value="L1">Mức 1 - Nghiêm trọng (SLA 12h)</option>
-                    <option value="L2">Mức 2 - Khẩn (SLA 24h)</option>
-                  </select>
-                </div>
-                <div className="hcc-field">
-                  <label>Khách hàng *</label>
-                  <input value={compForm.customerName} onChange={(e) => setCompForm({ ...compForm, customerName: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Số điện thoại *</label>
-                  <input value={compForm.customerPhone} onChange={(e) => setCompForm({ ...compForm, customerPhone: e.target.value })} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Biển số xe</label>
-                  <input value={compForm.plateNo} onChange={(e) => setCompForm({ ...compForm, plateNo: e.target.value })} />
-                </div>
-                <div className="hcc-field">
-                  <label>Phân loại Tag</label>
-                  <select value={compForm.complaintTagCode} onChange={(e) => setCompForm({ ...compForm, complaintTagCode: e.target.value })}>
-                    <option value="DV_SAU_SC">Lỗi tái phát sau sửa chữa</option>
-                    <option value="TRE_HEN">Giao xe trễ hẹn cam kết</option>
-                    <option value="CHO_PHU_TUNG">Thiếu phụ tùng chờ nhập</option>
-                    <option value="GIAO_XE_MOI">Phản ánh quy trình giao xe</option>
-                  </select>
-                </div>
+        <HccModal title="Mở Hồ sơ Khiếu nại & eTicket Mới" onClose={() => setNewCompOpen(false)}>
+          <form onSubmit={createComplaint} style={{ display: 'grid', gap: '12px' }}>
+            <div className="hcc-form-grid">
+              <div className="hcc-field">
+                <label>Mã Đại lý</label>
+                <input value={compForm.dealerCode} onChange={(e) => setCompForm({ ...compForm, dealerCode: e.target.value })} required />
               </div>
               <div className="hcc-field">
-                <label>Mô tả chi tiết phản ánh *</label>
-                <textarea rows="3" value={compForm.complaintDescriptions} onChange={(e) => setCompForm({ ...compForm, complaintDescriptions: e.target.value })} required />
+                <label>Mức độ SLA</label>
+                <select value={compForm.complaintLevelCode} onChange={(e) => setCompForm({ ...compForm, complaintLevelCode: e.target.value })}>
+                  <option value="L1">Mức 1 - Nghiêm trọng (SLA 12h)</option>
+                  <option value="L2">Mức 2 - Khẩn (SLA 24h)</option>
+                </select>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" className="vc-btn" onClick={() => setNewCompOpen(false)}>Đóng</button>
-                <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Tạo Khiếu nại &amp; eTicket</button>
+              <div className="hcc-field">
+                <label>Khách hàng *</label>
+                <input value={compForm.customerName} onChange={(e) => setCompForm({ ...compForm, customerName: e.target.value })} required />
               </div>
-            </form>
-          </div>
-        </div>
+              <div className="hcc-field">
+                <label>Số điện thoại *</label>
+                <input value={compForm.customerPhone} onChange={(e) => setCompForm({ ...compForm, customerPhone: e.target.value })} required />
+              </div>
+              <div className="hcc-field">
+                <label>Biển số xe</label>
+                <input value={compForm.plateNo} onChange={(e) => setCompForm({ ...compForm, plateNo: e.target.value })} />
+              </div>
+              <div className="hcc-field">
+                <label>Phân loại Tag</label>
+                <select value={compForm.complaintTagCode} onChange={(e) => setCompForm({ ...compForm, complaintTagCode: e.target.value })}>
+                  <option value="DV_SAU_SC">Lỗi tái phát sau sửa chữa</option>
+                  <option value="TRE_HEN">Giao xe trễ hẹn cam kết</option>
+                  <option value="CHO_PHU_TUNG">Thiếu phụ tùng chờ nhập</option>
+                  <option value="GIAO_XE_MOI">Phản ánh quy trình giao xe</option>
+                </select>
+              </div>
+            </div>
+            <div className="hcc-field">
+              <label>Mô tả chi tiết phản ánh *</label>
+              <textarea rows="3" value={compForm.complaintDescriptions} onChange={(e) => setCompForm({ ...compForm, complaintDescriptions: e.target.value })} required />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="vc-btn" onClick={() => setNewCompOpen(false)}>Đóng</button>
+              <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Tạo Khiếu nại &amp; eTicket</button>
+            </div>
+          </form>
+        </HccModal>
       ) : null}
     </div>
   );

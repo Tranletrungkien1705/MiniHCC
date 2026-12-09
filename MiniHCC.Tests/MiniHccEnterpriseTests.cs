@@ -507,4 +507,94 @@ public sealed class MiniHccEnterpriseTests
         Assert.Contains("Password=Sec@2026", npgsql);
         Assert.True(VinaDbUtil.IsPostgreSql(npgsql));
     }
+
+    [Fact]
+    public async Task T17_PerScreenAndTableExports_ReturnValidContextSpecificXlsxAndPdf()
+    {
+        using var factory = new HccTestFactory();
+        using var client = factory.CreateClient();
+
+        foreach (var scope in new[] { "appointments", "noshows", "complaints", "tickets", "callbacks", "zalo-campaigns", "master:car-models", "reports" })
+        {
+            var xlsxResp = await client.GetAsync($"/api/export/excel?scope={Uri.EscapeDataString(scope)}");
+            Assert.Equal(HttpStatusCode.OK, xlsxResp.StatusCode);
+            var xlsxBytes = await xlsxResp.Content.ReadAsByteArrayAsync();
+            Assert.True(xlsxBytes.Length > 2000);
+            Assert.Equal((byte)'P', xlsxBytes[0]);
+            Assert.Equal((byte)'K', xlsxBytes[1]);
+
+            var pdfResp = await client.GetAsync($"/api/export/pdf?scope={Uri.EscapeDataString(scope)}");
+            Assert.Equal(HttpStatusCode.OK, pdfResp.StatusCode);
+            var pdfBytes = await pdfResp.Content.ReadAsByteArrayAsync();
+            Assert.True(pdfBytes.Length > 1800);
+            Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdfBytes, 0, 5));
+        }
+
+        var tableReq = new
+        {
+            title = "Danh mục Dòng xe Hyundai",
+            columns = new[] { "Mã Model", "Tên Dòng xe", "Phân khúc", "Trạng thái" },
+            rows = new object[][]
+            {
+                ["SANTAFE", "Hyundai Santa Fe Hybrid", "SUV", "Hoạt động"],
+                ["TUCSON", "Hyundai Tucson Turbo", "CUV", "Hoạt động"]
+            }
+        };
+
+        var tblXlsx = await client.PostAsJsonAsync("/api/export/table.xlsx", tableReq);
+        Assert.Equal(HttpStatusCode.OK, tblXlsx.StatusCode);
+        var tblXlsxBytes = await tblXlsx.Content.ReadAsByteArrayAsync();
+        Assert.Equal((byte)'P', tblXlsxBytes[0]);
+        Assert.Equal((byte)'K', tblXlsxBytes[1]);
+        using (var ms = new MemoryStream(tblXlsxBytes))
+        using (var wb = new XLWorkbook(ms))
+        {
+            Assert.Equal("Danh mục Dòng xe Hyundai", wb.Worksheet(1).Cell(1, 1).GetString());
+            Assert.Equal("Tên Dòng xe", wb.Worksheet(1).Cell(4, 2).GetString());
+            Assert.Equal("Hyundai Santa Fe Hybrid", wb.Worksheet(1).Cell(5, 2).GetString());
+        }
+
+        var tblPdf = await client.PostAsJsonAsync("/api/export/table.pdf", tableReq);
+        Assert.Equal(HttpStatusCode.OK, tblPdf.StatusCode);
+        var tblPdfBytes = await tblPdf.Content.ReadAsByteArrayAsync();
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(tblPdfBytes, 0, 5));
+    }
+
+    [Fact]
+    public async Task T18_MiniSsoAuthEndpoints_And_MultiJwtSession_WorkCleanly()
+    {
+        using var factory = new HccTestFactory();
+        using var noRedirectClient = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        // 1. Unauthenticated /api/auth/session
+        var guestSess = await noRedirectClient.GetFromJsonAsync<JsonElement>("/api/auth/session");
+        Assert.False(guestSess.GetProperty("authenticated").GetBoolean());
+        Assert.Equal("/api/auth/sso/login", guestSess.GetProperty("ssoLoginUrl").GetString());
+        Assert.Contains("/register", guestSess.GetProperty("ssoRegisterUrl").GetString());
+
+        // 2. /api/auth/sso/login redirects cleanly with PKCE + vinacore-fleet-sso
+        var ssoRedirect = await noRedirectClient.GetAsync("/api/auth/sso/login?returnTo=%2Fcare72h");
+        Assert.Equal(HttpStatusCode.Redirect, ssoRedirect.StatusCode);
+        var location = ssoRedirect.Headers.Location?.ToString() ?? "";
+        Assert.Contains("client_id=vinacore-fleet-sso", location);
+        Assert.Contains("code_challenge_method=S256", location);
+
+        // 3. Local JWT works seamlessly via MultiJwt scheme on /api/auth/session
+        var token = await LoginAsAsync(noRedirectClient, "care72h@vinahcc.vn");
+        noRedirectClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var authSess = await noRedirectClient.GetFromJsonAsync<JsonElement>("/api/auth/session");
+        Assert.True(authSess.GetProperty("authenticated").GetBoolean());
+        Assert.Equal("care72h@vinahcc.vn", authSess.GetProperty("email").GetString());
+        Assert.Equal("HYUNDAI_HN", authSess.GetProperty("tenant").GetString());
+
+        // 4. Logout clears cookies & provides ssoLogoutUrl
+        var logoutResp = await noRedirectClient.PostAsync("/api/auth/logout", null);
+        Assert.Equal(HttpStatusCode.OK, logoutResp.StatusCode);
+        var logoutDoc = await logoutResp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        Assert.True(logoutDoc.GetProperty("ok").GetBoolean());
+        Assert.Contains("/oauth/logout", logoutDoc.GetProperty("ssoLogoutUrl").GetString());
+    }
 }

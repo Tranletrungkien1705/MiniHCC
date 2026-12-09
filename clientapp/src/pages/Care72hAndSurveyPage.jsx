@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { VinaDataGrid } from '../vinacore-ui';
+import { VinaDataGrid, useVinaPageExport } from '../vinacore-ui';
 import { apiFetch, downloadFile } from '../api';
+import HccModal from '../components/HccModal';
 
 const CARE_STATUS_LABEL = {
   P: { text: 'Chờ gọi 72h', cls: 'hcc-badge-warn' },
@@ -9,7 +10,25 @@ const CARE_STATUS_LABEL = {
   E: { text: 'Chuyển Khiếu nại', cls: 'hcc-badge-danger' }
 };
 
-export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKey, onNotify }) {
+const EXPORT_META = {
+  care72h: {
+    scope: '72h',
+    title: 'Hàng đợi Chăm sóc 72h sau Dịch vụ',
+    file: 'MiniHCC_ChamSoc72h'
+  },
+  'vin-survey': {
+    scope: 'vin-survey',
+    title: 'Khảo sát Giao xe theo VIN (NPS)',
+    file: 'MiniHCC_KhaoSatVIN'
+  },
+  reports: {
+    scope: 'reports',
+    title: 'Báo cáo Tổng hợp 72h & Xếp hạng Đại lý',
+    file: 'MiniHCC_BaoCaoTongHop_72h_VIN'
+  }
+};
+
+export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKey, onNotify, onTabChange }) {
   const [tab, setTab] = useState(initialTab);
   const [careRows, setCareRows] = useState([]);
   const [careCalls, setCareCalls] = useState([]);
@@ -40,6 +59,21 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
+
+  const activeExport = EXPORT_META[tab] || EXPORT_META.care72h;
+  useVinaPageExport(
+    {
+      title: activeExport.title,
+      onExportExcel: () => downloadFile(`/api/export/excel?scope=${encodeURIComponent(activeExport.scope)}`, `${activeExport.file}.xlsx`),
+      onExportPdf: () => downloadFile(`/api/export/pdf?scope=${encodeURIComponent(activeExport.scope)}`, `${activeExport.file}.pdf`)
+    },
+    [tab]
+  );
+
+  const selectTab = (next) => {
+    setTab(next);
+    onTabChange?.(next);
+  };
 
   const loadAll = async () => {
     try {
@@ -165,15 +199,6 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
     }
   };
 
-  const exportFile = async (fmt, scope) => {
-    try {
-      await downloadFile(`/api/export/${fmt}?scope=${scope}`, `MiniHCC_${scope}.${fmt === 'excel' ? 'xlsx' : 'pdf'}`);
-      onNotify?.(`Đã xuất file ${fmt.toUpperCase()} (${scope}).`);
-    } catch (e) {
-      onNotify?.(e.message, true);
-    }
-  };
-
   return (
     <div style={{ display: 'grid', gap: '14px' }}>
       <div className="hcc-section-header">
@@ -186,13 +211,13 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
       </div>
 
       <div className="hcc-tab-strip">
-        <button type="button" className={`hcc-tab-btn ${tab === 'care72h' ? 'active' : ''}`} onClick={() => setTab('care72h')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'care72h' ? 'active' : ''}`} onClick={() => selectTab('care72h')}>
           Chăm sóc 72h (HCCCusCare72h)
         </button>
-        <button type="button" className={`hcc-tab-btn ${tab === 'vin-survey' ? 'active' : ''}`} onClick={() => setTab('vin-survey')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'vin-survey' ? 'active' : ''}`} onClick={() => selectTab('vin-survey')}>
           Khảo sát Giao xe VIN (HCCDlsVINSurvey)
         </button>
-        <button type="button" className={`hcc-tab-btn ${tab === 'reports' ? 'active' : ''}`} onClick={() => setTab('reports')}>
+        <button type="button" className={`hcc-tab-btn ${tab === 'reports' ? 'active' : ''}`} onClick={() => selectTab('reports')}>
           Báo cáo Tổng hợp 72h &amp; Đại lý
         </button>
       </div>
@@ -203,8 +228,6 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
             rows={careRows}
             rowKey={(r) => r.cusCareCodeSys}
             searchPlaceholder="Tìm theo mã CSI, RO, biển số, VIN, khách hàng..."
-            onExportExcel={() => exportFile('excel', '72h')}
-            onExportPdf={() => exportFile('pdf', '72h')}
             columns={[
               { key: 'cusCareCodeSys', header: 'Mã CSI 72h', nowrap: true },
               { key: 'dealerName', header: 'Đại lý' },
@@ -277,8 +300,6 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
           rows={vinRows}
           rowKey={(r) => r.dealNo}
           searchPlaceholder="Tìm theo số Giao dịch, VIN, Khách hàng, Đại lý..."
-          onExportExcel={() => exportFile('excel', 'vin-survey')}
-          onExportPdf={() => exportFile('pdf', 'vin-survey')}
           toolbarExtra={
             <button type="button" className="vc-btn vc-btn-primary" onClick={() => setImportOpen(true)}>
               + Import VIN Giao xe
@@ -331,8 +352,6 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
             <VinaDataGrid
               rows={careSummary}
               rowKey={(r) => r.dealerCode}
-              onExportExcel={() => exportFile('excel', '72h')}
-              onExportPdf={() => exportFile('pdf', '72h')}
               columns={[
                 { key: 'dealerCode', header: 'Mã ĐL', nowrap: true },
                 { key: 'dealerName', header: 'Tên Đại lý' },
@@ -354,8 +373,6 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
             <VinaDataGrid
               rows={dealerBoard}
               rowKey={(r) => r.dealerCode}
-              onExportExcel={() => exportFile('excel', 'vin-survey')}
-              onExportPdf={() => exportFile('pdf', 'vin-survey')}
               columns={[
                 { key: 'dealerCode', header: 'Mã ĐL', nowrap: true },
                 { key: 'dealerName', header: 'Tên Đại lý' },
@@ -370,121 +387,116 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
         </div>
       ) : null}
 
-      {/* Modal Ghi nhận cuộc gọi 72h */}
       {callTarget ? (
-        <div className="vc-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setCallTarget(null)}>
-          <div className="vc-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Ghi nhận Cuộc gọi 72h · {callTarget.cusCareCodeSys}</h3>
-            <p style={{ fontSize: '13px', color: '#475569' }}>
-              Khách hàng: <strong>{callTarget.customerName}</strong> ({callTarget.customerPhone}) · Xe {callTarget.plateNo}
-            </p>
-            <form onSubmit={submit72hCall} style={{ display: 'grid', gap: '12px' }}>
-              <div className="hcc-form-grid">
-                <div className="hcc-field">
-                  <label>Điểm hài lòng (1 - 5)</label>
-                  <select value={callScore} onChange={(e) => setCallScore(Number(e.target.value))}>
-                    <option value={5}>5 - Rất hài lòng</option>
-                    <option value={4}>4 - Hài lòng</option>
-                    <option value={3}>3 - Bình thường (Tự động mở Khiếu nại)</option>
-                    <option value={2}>2 - Không hài lòng (Tự động mở Khiếu nại)</option>
-                    <option value={1}>1 - Rất bức xúc (Mở Khiếu nại L1)</option>
-                  </select>
-                </div>
-                <div className="hcc-field">
-                  <label>Thời lượng đàm thoại (giây)</label>
-                  <input type="number" min="10" value={callSec} onChange={(e) => setCallSec(e.target.value)} required />
-                </div>
+        <HccModal
+          title={`Ghi nhận Cuộc gọi 72h · ${callTarget.cusCareCodeSys}`}
+          subtitle={`Khách hàng: ${callTarget.customerName} (${callTarget.customerPhone}) · Xe ${callTarget.plateNo}`}
+          onClose={() => setCallTarget(null)}
+        >
+          <form onSubmit={submit72hCall} style={{ display: 'grid', gap: '12px' }}>
+            <div className="hcc-form-grid">
+              <div className="hcc-field">
+                <label>Điểm hài lòng (1 - 5)</label>
+                <select value={callScore} onChange={(e) => setCallScore(Number(e.target.value))}>
+                  <option value={5}>5 - Rất hài lòng</option>
+                  <option value={4}>4 - Hài lòng</option>
+                  <option value={3}>3 - Bình thường (Tự động mở Khiếu nại)</option>
+                  <option value={2}>2 - Không hài lòng (Tự động mở Khiếu nại)</option>
+                  <option value={1}>1 - Rất bức xúc (Mở Khiếu nại L1)</option>
+                </select>
               </div>
               <div className="hcc-field">
-                <label>Ghi chú phản hồi khách hàng</label>
-                <textarea rows="3" value={callRemark} onChange={(e) => setCallRemark(e.target.value)} placeholder="Nhập chi tiết ý kiến khách hàng..." />
+                <label>Thời lượng đàm thoại (giây)</label>
+                <input type="number" min="10" value={callSec} onChange={(e) => setCallSec(e.target.value)} required />
               </div>
-              {Number(callScore) <= 3 ? (
-                <div style={{ padding: '8px 12px', borderRadius: '8px', background: '#fef2f2', color: '#b91c1c', fontSize: '12.5px', fontWeight: 600 }}>
-                  Lưu ý: Điểm ≤ 3 sẽ tự động khởi tạo hồ sơ Khiếu nại &amp; eTicket SLA cho Đại lý {callTarget.dealerCode}.
-                </div>
-              ) : null}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" className="vc-btn" onClick={() => setCallTarget(null)}>Đóng</button>
-                <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Lưu kết quả gọi</button>
+            </div>
+            <div className="hcc-field">
+              <label>Ghi chú phản hồi khách hàng</label>
+              <textarea rows="3" value={callRemark} onChange={(e) => setCallRemark(e.target.value)} placeholder="Nhập chi tiết ý kiến khách hàng..." />
+            </div>
+            {Number(callScore) <= 3 ? (
+              <div style={{ padding: '8px 12px', borderRadius: '8px', background: '#fef2f2', color: '#b91c1c', fontSize: '12.5px', fontWeight: 600 }}>
+                Lưu ý: Điểm ≤ 3 sẽ tự động khởi tạo hồ sơ Khiếu nại &amp; eTicket SLA cho Đại lý {callTarget.dealerCode}.
               </div>
-            </form>
-          </div>
-        </div>
+            ) : null}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="vc-btn" onClick={() => setCallTarget(null)}>Đóng</button>
+              <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Lưu kết quả gọi</button>
+            </div>
+          </form>
+        </HccModal>
       ) : null}
 
-      {/* Modal Nhập Khảo sát VIN */}
       {surveyTarget ? (
-        <div className="vc-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setSurveyTarget(null)}>
-          <div className="vc-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Cập nhật Khảo sát Giao xe · {surveyTarget.dealNo}</h3>
-            <form onSubmit={submitVinSurvey} style={{ display: 'grid', gap: '12px' }}>
-              <div className="hcc-form-grid">
-                <div className="hcc-field">
-                  <label>Đánh giá TVBH (1-5)</label>
-                  <input type="number" min="1" max="5" value={ratingSale} onChange={(e) => setRatingSale(e.target.value)} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Đánh giá Xe &amp; Bàn giao (1-5)</label>
-                  <input type="number" min="1" max="5" value={ratingVehicle} onChange={(e) => setRatingVehicle(e.target.value)} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Điểm NPS Giới thiệu (0-10)</label>
-                  <input type="number" min="0" max="10" value={npsScore} onChange={(e) => setNpsScore(e.target.value)} required />
-                </div>
+        <HccModal
+          title={`Cập nhật Khảo sát Giao xe · ${surveyTarget.dealNo}`}
+          onClose={() => setSurveyTarget(null)}
+        >
+          <form onSubmit={submitVinSurvey} style={{ display: 'grid', gap: '12px' }}>
+            <div className="hcc-form-grid">
+              <div className="hcc-field">
+                <label>Đánh giá TVBH (1-5)</label>
+                <input type="number" min="1" max="5" value={ratingSale} onChange={(e) => setRatingSale(e.target.value)} required />
               </div>
               <div className="hcc-field">
-                <label>Nhận xét của khách hàng</label>
-                <textarea rows="3" value={surveyRemark} onChange={(e) => setSurveyRemark(e.target.value)} placeholder="Ý kiến khách hàng về lễ giao xe..." />
+                <label>Đánh giá Xe &amp; Bàn giao (1-5)</label>
+                <input type="number" min="1" max="5" value={ratingVehicle} onChange={(e) => setRatingVehicle(e.target.value)} required />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" className="vc-btn" onClick={() => setSurveyTarget(null)}>Hủy</button>
-                <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Lưu Khảo sát</button>
+              <div className="hcc-field">
+                <label>Điểm NPS Giới thiệu (0-10)</label>
+                <input type="number" min="0" max="10" value={npsScore} onChange={(e) => setNpsScore(e.target.value)} required />
               </div>
-            </form>
-          </div>
-        </div>
+            </div>
+            <div className="hcc-field">
+              <label>Nhận xét của khách hàng</label>
+              <textarea rows="3" value={surveyRemark} onChange={(e) => setSurveyRemark(e.target.value)} placeholder="Ý kiến khách hàng về lễ giao xe..." />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="vc-btn" onClick={() => setSurveyTarget(null)}>Hủy</button>
+              <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Lưu Khảo sát</button>
+            </div>
+          </form>
+        </HccModal>
       ) : null}
 
-      {/* Modal Import VIN */}
       {importOpen ? (
-        <div className="vc-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setImportOpen(false)}>
-          <div className="vc-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Import Xe Giao mới theo VIN</h3>
-            <form onSubmit={submitVinImport} style={{ display: 'grid', gap: '12px' }}>
-              <div className="hcc-form-grid">
-                <div className="hcc-field">
-                  <label>Mã Đại lý</label>
-                  <input value={importDealer} onChange={(e) => setImportDealer(e.target.value)} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Khách hàng mua xe *</label>
-                  <input value={importCustomer} onChange={(e) => setImportCustomer(e.target.value)} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Số điện thoại *</label>
-                  <input value={importPhone} onChange={(e) => setImportPhone(e.target.value)} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Số VIN *</label>
-                  <input value={importVin} onChange={(e) => setImportVin(e.target.value)} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Biển số xe</label>
-                  <input value={importPlate} onChange={(e) => setImportPlate(e.target.value)} required />
-                </div>
-                <div className="hcc-field">
-                  <label>Dòng xe</label>
-                  <input value={importModel} onChange={(e) => setImportModel(e.target.value)} required />
-                </div>
+        <HccModal
+          title="Import Xe Giao mới theo VIN"
+          onClose={() => setImportOpen(false)}
+        >
+          <form onSubmit={submitVinImport} style={{ display: 'grid', gap: '12px' }}>
+            <div className="hcc-form-grid">
+              <div className="hcc-field">
+                <label>Mã Đại lý</label>
+                <input value={importDealer} onChange={(e) => setImportDealer(e.target.value)} required />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" className="vc-btn" onClick={() => setImportOpen(false)}>Đóng</button>
-                <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Import ngay</button>
+              <div className="hcc-field">
+                <label>Khách hàng mua xe *</label>
+                <input value={importCustomer} onChange={(e) => setImportCustomer(e.target.value)} required />
               </div>
-            </form>
-          </div>
-        </div>
+              <div className="hcc-field">
+                <label>Số điện thoại *</label>
+                <input value={importPhone} onChange={(e) => setImportPhone(e.target.value)} required />
+              </div>
+              <div className="hcc-field">
+                <label>Số VIN *</label>
+                <input value={importVin} onChange={(e) => setImportVin(e.target.value)} required />
+              </div>
+              <div className="hcc-field">
+                <label>Biển số xe</label>
+                <input value={importPlate} onChange={(e) => setImportPlate(e.target.value)} required />
+              </div>
+              <div className="hcc-field">
+                <label>Dòng xe</label>
+                <input value={importModel} onChange={(e) => setImportModel(e.target.value)} required />
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="vc-btn" onClick={() => setImportOpen(false)}>Đóng</button>
+              <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>Import ngay</button>
+            </div>
+          </form>
+        </HccModal>
       ) : null}
     </div>
   );

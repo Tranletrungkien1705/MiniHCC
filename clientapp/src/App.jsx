@@ -1,8 +1,14 @@
-import React, { useMemo, useState } from 'react';
-import { VinaCopilotDrawer, VinaExportBar, VinaMobileDrawer } from './vinacore-ui';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  VinaCopilotDrawer,
+  VinaMobileDrawer,
+  VinaPageExportProvider,
+  useVinaPageExportContext
+} from './vinacore-ui';
 import { MASTER_LIST } from './data/masterRegistry';
-import { downloadFile, getSavedAuth, saveAuth } from './api';
+import { getSavedAuth, saveAuth, setUnauthorizedHandler } from './api';
 import AuthModal from './components/AuthModal';
+import HccModal from './components/HccModal';
 import DashboardPage from './pages/DashboardPage';
 import Care72hAndSurveyPage from './pages/Care72hAndSurveyPage';
 import WorkshopOpsPage from './pages/WorkshopOpsPage';
@@ -14,60 +20,169 @@ const NAV_GROUPS = [
   {
     group: 'Tầng 1 · Đầu vào Xe VIN & Master (Input)',
     items: [
-      { key: 'dashboard', label: 'Tổng quan Điều hành HCC', icon: '📊', scope: 'overview' },
-      { key: 'garage', label: 'Đồng bộ Xe VIN & Garage KH', icon: '🚘', scope: 'zalo' },
-      { key: 'members', label: 'Đăng ký Hội viên (NĐ 13)', icon: '🪪', scope: 'zalo' },
+      { key: 'dashboard', label: 'Tổng quan Điều hành HCC', icon: '📊' },
+      { key: 'garage', label: 'Đồng bộ Xe VIN & Garage KH', icon: '🚘' },
+      { key: 'members', label: 'Đăng ký Hội viên (NĐ 13)', icon: '🪪' },
       ...MASTER_LIST.map((m) => ({
         key: `master:${m.key}`,
         label: m.shortLabel,
-        icon: '🗂️',
-        scope: 'master'
+        icon: '🗂️'
       }))
     ]
   },
   {
     group: 'Tầng 2 · Chăm sóc 72h, VIN & Xưởng 3S (Process)',
     items: [
-      { key: 'care72h', label: 'Hàng đợi Chăm sóc 72h sau DV', icon: '📞', scope: '72h' },
-      { key: 'vin-survey', label: 'Khảo sát Giao xe theo VIN (NPS)', icon: '🚗', scope: 'vin-survey' },
-      { key: 'appointments', label: 'Lịch hẹn Dịch vụ Xưởng 3S', icon: '📅', scope: 'appointments' },
-      { key: 'ro-history', label: 'Tiến độ Xưởng RO', icon: '🔧', scope: 'appointments' },
-      { key: 'reminders', label: 'Nhắc Bảo dưỡng & CareCar', icon: '🔔', scope: 'appointments' }
+      { key: 'care72h', label: 'Hàng đợi Chăm sóc 72h sau DV', icon: '📞' },
+      { key: 'vin-survey', label: 'Khảo sát Giao xe theo VIN (NPS)', icon: '🚗' },
+      { key: 'appointments', label: 'Lịch hẹn Dịch vụ Xưởng 3S', icon: '📅' },
+      { key: 'ro-history', label: 'Tiến độ Xưởng RO', icon: '🔧' },
+      { key: 'reminders', label: 'Nhắc Bảo dưỡng & CareCar', icon: '🔔' }
     ]
   },
   {
     group: 'Tầng 3 · Giải cứu No-Show, Khiếu nại & SLA (Approve)',
     items: [
-      { key: 'noshows', label: 'Giải cứu Lịch hẹn No-Show', icon: '🚨', scope: 'appointments' },
-      { key: 'complaints', label: 'Xử lý Khiếu nại & Leo thang SLA', icon: '⚖️', scope: 'complaints' },
-      { key: 'tickets', label: 'eTicket Hỗ trợ', icon: '🎫', scope: 'complaints' },
-      { key: 'callbacks', label: 'Tổng đài Callback', icon: '🎧', scope: 'complaints' }
+      { key: 'noshows', label: 'Giải cứu Lịch hẹn No-Show', icon: '🚨' },
+      { key: 'complaints', label: 'Xử lý Khiếu nại & Leo thang SLA', icon: '⚖️' },
+      { key: 'tickets', label: 'eTicket Hỗ trợ', icon: '🎫' },
+      { key: 'callbacks', label: 'Tổng đài Callback', icon: '🎧' }
     ]
   },
   {
     group: 'Tầng 4 · Zalo MiniApp & Xếp hạng ĐL BI (Marketing & BI)',
     items: [
-      { key: 'zalo-campaigns', label: 'Chiến dịch Zalo ZNS & MiniApp', icon: '💬', scope: 'zalo' },
-      { key: 'zalo-templates', label: 'Mẫu tin Zalo ZNS', icon: '🧩', scope: 'zalo' },
-      { key: 'reports', label: 'Bảng xếp hạng ĐL & Báo cáo CSAT', icon: '📈', scope: 'vin-survey' }
+      { key: 'zalo-campaigns', label: 'Chiến dịch Zalo ZNS & MiniApp', icon: '💬' },
+      { key: 'zalo-templates', label: 'Mẫu tin Zalo ZNS', icon: '🧩' },
+      { key: 'reports', label: 'Bảng xếp hạng ĐL & Báo cáo CSAT', icon: '📈' }
     ]
   }
 ];
 
-export default function App() {
+const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, group: g.group })));
+
+const DEFAULT_SESSION = {
+  authenticated: false,
+  checked: false,
+  name: null,
+  email: null,
+  tenant: null,
+  roles: [],
+  ssoAuthority: 'https://minisso.onrender.com',
+  ssoLoginUrl: '/api/auth/sso/login',
+  ssoRegisterUrl: 'https://minisso.onrender.com/register',
+  ssoPortalUrl: 'https://minisso.onrender.com/portal'
+};
+
+function AppInner() {
   const [activeKey, setActiveKey] = useState('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [navSearch, setNavSearch] = useState('');
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState('');
+
   const [auth, setAuth] = useState(() => getSavedAuth());
+  const [session, setSession] = useState(DEFAULT_SESSION);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
+  const [exportBusy, setExportBusy] = useState('');
 
-  const notify = (text, isError = false) => {
+  const { exportConfig } = useVinaPageExportContext();
+
+  const notify = useCallback((text, isError = false) => {
     setToast({ text, isError });
     window.setTimeout(() => {
       setToast((prev) => (prev?.text === text ? null : prev));
-    }, 3800);
+    }, 4200);
+  }, []);
+
+  const fetchSession = useCallback(async () => {
+    const saved = getSavedAuth();
+    const headers = saved.token ? { Authorization: `Bearer ${saved.token}` } : {};
+    try {
+      const r = await fetch('/api/auth/session', {
+        headers,
+        credentials: 'same-origin'
+      });
+      if (r.ok) {
+        const data = await r.json();
+        setSession((prev) => ({ ...prev, ...data, checked: true }));
+        return data;
+      }
+    } catch {
+      // ignore network error on fallback
+    }
+    const fallback = { ...DEFAULT_SESSION, checked: true };
+    setSession(fallback);
+    return fallback;
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ssoErr = params.get('sso_error');
+    if (ssoErr) {
+      notify(`Đăng nhập tập trung MiniSSO chưa hoàn tất (${ssoErr}). Vui lòng bấm Đăng nhập MiniSSO để thử lại.`, true);
+      params.delete('sso_error');
+      const clean = `${window.location.pathname}${params.toString() ? `?${params}` : ''}`;
+      window.history.replaceState({}, '', clean);
+    }
+  }, [notify]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      saveAuth('', null);
+      setAuth({ token: '', user: null });
+      setSession((s) => ({ ...s, authenticated: false, name: null, email: null, tenant: null, roles: [] }));
+      notify('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại qua MiniSSO.', true);
+    });
+    fetchSession();
+  }, [fetchSession, notify]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdQuery('');
+        setCmdOpen(true);
+      } else if (e.key === 'Escape') {
+        setCmdOpen(false);
+        setSessionModalOpen(false);
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const startSsoLogin = useCallback(() => {
+    const returnTo = `${window.location.pathname}${window.location.search}`;
+    const base = session?.ssoLoginUrl || '/api/auth/sso/login';
+    window.location.assign(`${base}?returnTo=${encodeURIComponent(returnTo)}`);
+  }, [session?.ssoLoginUrl]);
+
+  const logout = async () => {
+    const hadLocalToken = Boolean(getSavedAuth().token);
+    let ssoLogoutUrl = null;
+    try {
+      const res = await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+      const data = await res.json().catch(() => ({}));
+      ssoLogoutUrl = data?.ssoLogoutUrl || null;
+    } catch {
+      // ignore
+    }
+    saveAuth('', null);
+    setAuth({ token: '', user: null });
+    setSession((prev) => ({ ...prev, authenticated: false, checked: true, name: null, email: null, tenant: null, roles: [] }));
+    setSessionModalOpen(false);
+
+    if (!hadLocalToken && ssoLogoutUrl) {
+      window.location.assign(ssoLogoutUrl);
+      return;
+    }
+    notify('Đã đăng xuất về chế độ Khách truy cập.');
   };
 
   const filteredGroups = useMemo(() => {
@@ -80,47 +195,79 @@ export default function App() {
   }, [navSearch]);
 
   const activeMeta = useMemo(() => {
-    for (const g of NAV_GROUPS) {
-      const found = g.items.find((i) => i.key === activeKey);
-      if (found) return found;
-    }
-    return NAV_GROUPS[0].items[0];
+    return ALL_NAV_ITEMS.find((i) => i.key === activeKey) || ALL_NAV_ITEMS[0];
   }, [activeKey]);
 
-  const handleTopbarExport = async (fmt) => {
-    const scope = activeMeta.scope || 'overview';
+  const handleTopbarExport = async (kind) => {
+    if (exportBusy) return;
+    const handler = kind === 'xlsx' ? exportConfig?.onExportExcel : exportConfig?.onExportPdf;
+    if (!handler) {
+      notify(`Màn hình "${activeMeta.label}" đang tải dữ liệu để xuất ${kind.toUpperCase()}. Vui lòng thử lại sau giây lát.`, true);
+      return;
+    }
+    setExportBusy(kind);
     try {
-      await downloadFile(
-        `/api/export/${fmt}?scope=${encodeURIComponent(scope)}`,
-        `MiniHCC_${scope}.${fmt === 'excel' ? 'xlsx' : 'pdf'}`
-      );
-      notify(`Đã xuất ${fmt.toUpperCase()} (${activeMeta.label}).`);
+      await handler();
+      notify(`Đã xuất ${kind === 'xlsx' ? 'Excel (.xlsx)' : 'PDF (.pdf)'} · ${exportConfig?.title || activeMeta.label}.`);
     } catch (e) {
-      notify(e.message, true);
+      notify(e.message || 'Xuất tệp thất bại.', true);
+    } finally {
+      setExportBusy('');
     }
   };
 
-  const logout = () => {
-    saveAuth('', null);
-    setAuth({ token: '', user: null });
-    notify('Đã đăng xuất về chế độ Khách truy cập.');
-  };
+  const isAuthenticated = Boolean(session.authenticated || auth.user);
+  const displayName = session.name || auth.user?.fullName?.split('(')[0].trim() || session.email || 'Tài khoản';
+  const displayEmail = session.email || auth.user?.email || '—';
+  const displayTenant = session.tenant || auth.user?.dealerCode || 'VinaCore';
+  const effectiveRoles = session.roles?.length ? session.roles : auth.user?.role ? [auth.user.role] : ['Guest'];
+  const ssoPortalUrl = session.ssoPortalUrl || 'https://minisso.onrender.com/portal';
+  const ssoAuthority = session.ssoAuthority || 'https://minisso.onrender.com';
+  const ssoRegisterUrl = session.ssoRegisterUrl || 'https://minisso.onrender.com/register';
 
   const renderPage = () => {
     if (activeKey === 'dashboard') {
       return <DashboardPage onNavigate={setActiveKey} refreshKey={refreshKey} onNotify={notify} />;
     }
     if (activeKey === 'care72h' || activeKey === 'vin-survey' || activeKey === 'reports') {
-      return <Care72hAndSurveyPage initialTab={activeKey} refreshKey={refreshKey} onNotify={notify} />;
+      return (
+        <Care72hAndSurveyPage
+          initialTab={activeKey}
+          onTabChange={setActiveKey}
+          refreshKey={refreshKey}
+          onNotify={notify}
+        />
+      );
     }
     if (activeKey === 'appointments' || activeKey === 'noshows' || activeKey === 'reminders' || activeKey === 'ro-history') {
-      return <WorkshopOpsPage initialTab={activeKey} refreshKey={refreshKey} onNotify={notify} />;
+      return (
+        <WorkshopOpsPage
+          initialTab={activeKey}
+          onTabChange={setActiveKey}
+          refreshKey={refreshKey}
+          onNotify={notify}
+        />
+      );
     }
     if (activeKey === 'complaints' || activeKey === 'tickets' || activeKey === 'callbacks') {
-      return <ComplaintsAndCallPage initialTab={activeKey} refreshKey={refreshKey} onNotify={notify} />;
+      return (
+        <ComplaintsAndCallPage
+          initialTab={activeKey}
+          onTabChange={setActiveKey}
+          refreshKey={refreshKey}
+          onNotify={notify}
+        />
+      );
     }
     if (activeKey === 'zalo-campaigns' || activeKey === 'zalo-templates' || activeKey === 'members' || activeKey === 'garage') {
-      return <ZaloAndLoyaltyPage initialTab={activeKey} refreshKey={refreshKey} onNotify={notify} />;
+      return (
+        <ZaloAndLoyaltyPage
+          initialTab={activeKey}
+          onTabChange={setActiveKey}
+          refreshKey={refreshKey}
+          onNotify={notify}
+        />
+      );
     }
     if (activeKey.startsWith('master:')) {
       return <MasterHubPage entityKey={activeKey.slice(7)} refreshKey={refreshKey} onNotify={notify} />;
@@ -133,11 +280,15 @@ export default function App() {
       <VinaMobileDrawer
         open={mobileNavOpen}
         onClose={() => setMobileNavOpen(false)}
-        brandTitle="MiniHCC · Customer Care"
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        brandTitle="MiniHCC · Care Center"
         footerSlot={
-          <div style={{ fontSize: '12px', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '10px' }}>
-            <div>VinaCore Platform · .NET 10 + React 19</div>
-            <div>Chuẩn bảo mật NĐ 13/2023/NĐ-CP</div>
+          <div className="hcc-sidebar-foot">
+            <a href={ssoPortalUrl} target="_blank" rel="noreferrer" style={{ color: '#93c5fd', fontWeight: 700, textDecoration: 'none' }}>
+              ← Cổng 39 Ứng dụng VinaCore
+            </a>
+            <div style={{ marginTop: '4px', opacity: 0.8 }}>VinaCore .NET 10 + React 19</div>
           </div>
         }
       >
@@ -156,14 +307,15 @@ export default function App() {
               <button
                 key={item.key}
                 type="button"
+                title={item.label}
                 className={`vc-nav-item ${activeKey === item.key ? 'active' : ''}`}
                 onClick={() => {
                   setActiveKey(item.key);
                   setMobileNavOpen(false);
                 }}
               >
-                <span>{item.icon}</span>
-                <span>{item.label}</span>
+                <span className="hcc-nav-icon">{item.icon}</span>
+                <span className="hcc-nav-label">{item.label}</span>
               </button>
             ))}
           </div>
@@ -182,34 +334,79 @@ export default function App() {
             >
               ☰
             </button>
-            <div>
+            <div className="hcc-brand-mark" aria-hidden="true">HC</div>
+            <div className="hcc-topbar-meta">
               <div className="vc-topbar-title">{activeMeta.label}</div>
-              <div style={{ fontSize: '11.5px', color: '#64748b' }}>
-                Hệ thống Chăm sóc Khách hàng &amp; Zalo MiniApp
+              <div className="hcc-topbar-crumb">
+                MiniHCC · {activeMeta.group}
               </div>
             </div>
           </div>
 
-          <VinaExportBar
-            onExportExcel={() => handleTopbarExport('excel')}
-            onExportPdf={() => handleTopbarExport('pdf')}
-            extraActions={
+          <div className="vc-export-bar hcc-topbar-actions" role="toolbar" aria-label="Công cụ màn hình hiện tại">
+            <button
+              type="button"
+              className="vc-btn vc-btn-excel"
+              disabled={Boolean(exportBusy) || !exportConfig?.onExportExcel}
+              onClick={() => handleTopbarExport('xlsx')}
+              title={`Xuất Excel (.xlsx) · ${exportConfig?.title || activeMeta.label}`}
+            >
+              {exportBusy === 'xlsx' ? 'Đang xuất Excel...' : 'Xuất Excel (.xlsx)'}
+            </button>
+            <button
+              type="button"
+              className="vc-btn vc-btn-pdf"
+              disabled={Boolean(exportBusy) || !exportConfig?.onExportPdf}
+              onClick={() => handleTopbarExport('pdf')}
+              title={`In / Tải PDF · ${exportConfig?.title || activeMeta.label}`}
+            >
+              {exportBusy === 'pdf' ? 'Đang tạo PDF...' : 'In / Tải PDF'}
+            </button>
+            <button
+              type="button"
+              className="vc-btn hcc-cmd-btn"
+              onClick={() => {
+                setCmdQuery('');
+                setCmdOpen(true);
+              }}
+              title="Tìm nhanh phân hệ (Ctrl+K)"
+            >
+              Tìm nhanh <span className="hcc-kbd">Ctrl+K</span>
+            </button>
+
+            {isAuthenticated ? (
               <>
+                <button
+                  type="button"
+                  className="vc-btn"
+                  onClick={() => setSessionModalOpen(true)}
+                  title="Thông tin phiên MiniSSO & Tổ chức"
+                >
+                  [{displayTenant}] {displayName}
+                </button>
+                <button type="button" className="vc-btn" onClick={logout} title="Đăng xuất">
+                  Đăng xuất
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="vc-btn vc-btn-primary"
+                  onClick={startSsoLogin}
+                >
+                  Đăng nhập MiniSSO
+                </button>
                 <button
                   type="button"
                   className="vc-btn"
                   onClick={() => setAuthModalOpen(true)}
                 >
-                  {auth.user ? `${auth.user.fullName.split('(')[0].trim()} (${auth.user.role})` : 'Đăng nhập / Vai trò'}
+                  Tài khoản / ĐK
                 </button>
-                {auth.user ? (
-                  <button type="button" className="vc-btn" onClick={logout} title="Đăng xuất">
-                    Thoát
-                  </button>
-                ) : null}
               </>
-            }
-          />
+            )}
+          </div>
         </header>
 
         <main className="vc-main-content">{renderPage()}</main>
@@ -219,19 +416,108 @@ export default function App() {
         <AuthModal
           onClose={() => setAuthModalOpen(false)}
           onNotify={notify}
-          onSuccess={(user) => setAuth({ ...getSavedAuth(), user })}
+          onStartSsoLogin={startSsoLogin}
+          ssoRegisterUrl={ssoRegisterUrl}
+          onSuccess={async (user) => {
+            setAuth({ ...getSavedAuth(), user });
+            await fetchSession();
+          }}
         />
       ) : null}
 
+      {sessionModalOpen ? (
+        <HccModal
+          small
+          title="Tài khoản & Tổ chức (MiniSSO Tập trung)"
+          onClose={() => setSessionModalOpen(false)}
+          footer={
+            <>
+              <button type="button" className="vc-btn" onClick={() => { setSessionModalOpen(false); setAuthModalOpen(true); }}>
+                Đổi vai trò / Tài khoản
+              </button>
+              <a
+                href={`${ssoAuthority}/privacy-consent`}
+                target="_blank"
+                rel="noreferrer"
+                className="vc-btn"
+                style={{ textDecoration: 'none' }}
+              >
+                Quản trị NĐ 13
+              </a>
+              <button type="button" className="vc-btn vc-btn-pdf" onClick={logout}>
+                Đăng xuất
+              </button>
+            </>
+          }
+        >
+          <div className="hcc-session-grid">
+            <div className="hcc-session-item">
+              <span className="hcc-session-k">Tổ chức (Tenant)</span>
+              <span className="hcc-session-v">{displayTenant}</span>
+            </div>
+            <div className="hcc-session-item">
+              <span className="hcc-session-k">Người dùng</span>
+              <span className="hcc-session-v">{displayName}</span>
+            </div>
+            <div className="hcc-session-item">
+              <span className="hcc-session-k">Email</span>
+              <span className="hcc-session-v">{displayEmail}</span>
+            </div>
+            <div className="hcc-session-item">
+              <span className="hcc-session-k">Vai trò</span>
+              <span className="hcc-session-v">{effectiveRoles.join(', ')}</span>
+            </div>
+          </div>
+        </HccModal>
+      ) : null}
+
+      {cmdOpen ? (
+        <HccModal
+          title="Tìm nhanh phân hệ & Master (Ctrl+K)"
+          onClose={() => setCmdOpen(false)}
+        >
+          <input
+            type="search"
+            className="vc-input"
+            style={{ width: '100%', marginBottom: '10px' }}
+            placeholder="Gõ tên màn hình (VD: 72h, VIN, No-Show, Khiếu nại, Đại lý, Zalo)..."
+            value={cmdQuery}
+            onChange={(e) => setCmdQuery(e.target.value)}
+            autoFocus
+          />
+          <div className="hcc-cmd-list">
+            {ALL_NAV_ITEMS.filter(
+              (it) => !cmdQuery.trim() || `${it.label} ${it.group} ${it.key}`.toLowerCase().includes(cmdQuery.trim().toLowerCase())
+            ).map((it) => (
+              <button
+                key={it.key}
+                type="button"
+                className="hcc-cmd-item"
+                onClick={() => {
+                  setActiveKey(it.key);
+                  setCmdOpen(false);
+                }}
+              >
+                <span>
+                  {it.icon} <strong>{it.label}</strong>
+                </span>
+                <span style={{ fontSize: '11.5px', color: '#64748b' }}>{it.group}</span>
+              </button>
+            ))}
+          </div>
+        </HccModal>
+      ) : null}
+
       <VinaCopilotDrawer
-        key={auth.user?.role || 'guest'}
+        key={session.email || auth.user?.email || 'guest'}
         botName="HccCareCopilot"
-        roleLabel={auth.user?.role || 'Guest'}
+        ssoLoginUrl="/api/auth/sso/login"
+        roleLabel={effectiveRoles.join(', ')}
         authToken={auth.token || null}
         welcomeMessage={
-          auth.user
-            ? `Xin chào ${auth.user.fullName} (Vai trò: ${auth.user.role}). Tôi có thể tra cứu danh sách gọi 72h, No-Show, báo cáo VIN hoặc chuẩn bị tạo lịch hẹn / khiếu nại / chiến dịch Zalo ZNS.`
-            : 'Xin chào! Hãy bấm "Đăng nhập / Vai trò" trên thanh công cụ để chọn vai trò (Tổng đài 72h, CVDV, Zalo Marketer, Admin) trước khi dùng các lệnh thao tác HccCareCopilot.'
+          isAuthenticated
+            ? `Xin chào ${displayName} (Tổ chức: ${displayTenant} · Vai trò: ${effectiveRoles.join(', ')}). Tôi có thể tra cứu danh sách gọi 72h, No-Show, báo cáo VIN hoặc chuẩn bị tạo lịch hẹn / khiếu nại / chiến dịch Zalo ZNS.`
+            : 'Xin chào! Hãy bấm "Đăng nhập MiniSSO" trên thanh công cụ để đăng nhập tập trung trước khi dùng các lệnh thao tác HccCareCopilot.'
         }
         suggestedPrompts={[
           'Danh sách cần gọi CSKH 72h',
@@ -254,5 +540,13 @@ export default function App() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <VinaPageExportProvider>
+      <AppInner />
+    </VinaPageExportProvider>
   );
 }

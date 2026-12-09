@@ -13,12 +13,22 @@ public static class HccEndpoints
         var api = app.MapGroup("/api");
 
         // --- Auth & Demo Role Switch ---
-        api.MapPost("/auth/login", async (LoginRequest req, HccAuthService auth, CancellationToken ct) =>
+        api.MapPost("/auth/login", async (HttpContext http, LoginRequest req, HccAuthService auth, CancellationToken ct) =>
         {
             var res = await auth.LoginAsync(req, ct);
-            return res.Ok
-                ? Results.Ok(res.Data)
-                : Results.Json(new { error = res.ErrorCode, message = res.Message }, statusCode: StatusCodes.Status401Unauthorized);
+            if (!res.Ok || res.Data is null)
+            {
+                return Results.Json(new { error = res.ErrorCode, message = res.Message }, statusCode: StatusCodes.Status401Unauthorized);
+            }
+            http.Response.Cookies.Append("vc_access_token", res.Data.Token, new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Lax,
+                Secure = http.Request.IsHttps,
+                Expires = DateTimeOffset.UtcNow.AddDays(3),
+                Path = "/"
+            });
+            return Results.Ok(res.Data);
         });
 
         api.MapPost("/auth/register", async (HttpContext http, RegisterRequest req, HccAuthService auth, CancellationToken ct) =>
@@ -26,10 +36,18 @@ public static class HccEndpoints
             var ip = http.Request.Headers["X-Forwarded-For"].FirstOrDefault() ?? http.Connection.RemoteIpAddress?.ToString();
             var ua = http.Request.Headers.UserAgent.ToString();
             var res = await auth.RegisterAsync(req, ip, ua, ct);
-            if (!res.Ok)
+            if (!res.Ok || res.Data is null)
             {
                 return Results.BadRequest(new { error = res.ErrorCode, message = res.Message });
             }
+            http.Response.Cookies.Append("vc_access_token", res.Data.Token, new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Lax,
+                Secure = http.Request.IsHttps,
+                Expires = DateTimeOffset.UtcNow.AddDays(3),
+                Path = "/"
+            });
             return Results.Ok(res.Data);
         });
 
@@ -48,11 +66,11 @@ public static class HccEndpoints
                 authenticated = true,
                 user = new
                 {
-                    userId = http.User.FindFirstValue("sub"),
-                    email = http.User.FindFirstValue("email"),
-                    fullName = http.User.FindFirstValue("name"),
-                    role = http.User.FindFirstValue("role"),
-                    dealerCode = http.User.FindFirstValue("dealer_code")
+                    userId = http.User.FindFirstValue("sub") ?? http.User.FindFirstValue(ClaimTypes.NameIdentifier),
+                    email = http.User.FindFirstValue("email") ?? http.User.FindFirstValue(ClaimTypes.Email),
+                    fullName = http.User.Identity?.Name ?? http.User.FindFirstValue("name") ?? http.User.FindFirstValue(ClaimTypes.Name),
+                    role = http.User.FindFirstValue("role") ?? http.User.FindFirstValue(ClaimTypes.Role) ?? "CareAgent",
+                    dealerCode = http.User.FindFirstValue("dealer_code") ?? http.User.FindFirstValue("tenant") ?? "VinaCore"
                 }
             });
         });
@@ -357,6 +375,38 @@ public static class HccEndpoints
         api.MapGet("/export/pdf", async (string? scope, HccExportService exporter, CancellationToken ct) =>
         {
             var (bytes, fileName) = await exporter.ExportPdfAsync(scope ?? "overview", ct);
+            return Results.File(bytes, "application/pdf", fileName);
+        });
+
+        api.MapPost("/export/table.xlsx", (ExportTableRequest req, HccExportService exporter) =>
+        {
+            if (req.Columns is null || req.Columns.Count == 0)
+                return Results.BadRequest(new { error = "Cần danh sách Columns." });
+            var (bytes, fileName) = exporter.ExportTableExcel(req);
+            return Results.File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+        });
+
+        api.MapPost("/export/table.pdf", (ExportTableRequest req, HccExportService exporter) =>
+        {
+            if (req.Columns is null || req.Columns.Count == 0)
+                return Results.BadRequest(new { error = "Cần danh sách Columns." });
+            var (bytes, fileName) = exporter.ExportTablePdf(req);
+            return Results.File(bytes, "application/pdf", fileName);
+        });
+
+        api.MapPost("/v1/export/table.xlsx", (ExportTableRequest req, HccExportService exporter) =>
+        {
+            if (req.Columns is null || req.Columns.Count == 0)
+                return Results.BadRequest(new { error = "Cần danh sách Columns." });
+            var (bytes, fileName) = exporter.ExportTableExcel(req);
+            return Results.File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+        });
+
+        api.MapPost("/v1/export/table.pdf", (ExportTableRequest req, HccExportService exporter) =>
+        {
+            if (req.Columns is null || req.Columns.Count == 0)
+                return Results.BadRequest(new { error = "Cần danh sách Columns." });
+            var (bytes, fileName) = exporter.ExportTablePdf(req);
             return Results.File(bytes, "application/pdf", fileName);
         });
 

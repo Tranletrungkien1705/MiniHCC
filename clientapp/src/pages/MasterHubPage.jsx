@@ -1,7 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { VinaDataGrid } from '../vinacore-ui';
+import { VinaDataGrid, useVinaPageExport } from '../vinacore-ui';
 import { MASTER_DEFINITIONS } from '../data/masterRegistry';
-import { apiFetch, downloadFile } from '../api';
+import { apiFetch, exportCurrentTable } from '../api';
+import HccModal from '../components/HccModal';
+
+function formatExportCell(col, row) {
+  const raw = row?.[col.key];
+  if (typeof col.render === 'function') {
+    const rendered = col.render(raw, row);
+    if (typeof rendered === 'string' || typeof rendered === 'number') {
+      return rendered;
+    }
+  }
+  if (typeof raw === 'boolean') return raw ? 'Có' : 'Không';
+  return raw ?? '';
+}
 
 export default function MasterHubPage({ entityKey, refreshKey, onNotify }) {
   const def = MASTER_DEFINITIONS[entityKey] || MASTER_DEFINITIONS.dealers;
@@ -10,6 +23,27 @@ export default function MasterHubPage({ entityKey, refreshKey, onNotify }) {
   const [formState, setFormState] = useState({});
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  useVinaPageExport(
+    {
+      title: `Danh mục Master: ${def.label}`,
+      onExportExcel: () =>
+        exportCurrentTable(
+          'xlsx',
+          `Danh mục Master: ${def.label}`,
+          def.columns.map((c) => c.header),
+          rows.map((r) => def.columns.map((c) => formatExportCell(c, r)))
+        ),
+      onExportPdf: () =>
+        exportCurrentTable(
+          'pdf',
+          `DANH MỤC MASTER: ${def.label.toUpperCase()}`,
+          def.columns.map((c) => c.header),
+          rows.map((r) => def.columns.map((c) => formatExportCell(c, r)))
+        )
+    },
+    [def.key, rows]
+  );
 
   const loadRows = async () => {
     try {
@@ -83,15 +117,6 @@ export default function MasterHubPage({ entityKey, refreshKey, onNotify }) {
     }
   };
 
-  const exportFile = async (fmt) => {
-    try {
-      await downloadFile(`/api/export/${fmt}?scope=master`, `MiniHCC_${def.key}.${fmt === 'excel' ? 'xlsx' : 'pdf'}`);
-      onNotify?.(`Đã xuất file ${fmt.toUpperCase()} danh mục ${def.shortLabel}.`);
-    } catch (e) {
-      onNotify?.(e.message, true);
-    }
-  };
-
   const gridColumns = [
     ...def.columns,
     {
@@ -122,8 +147,6 @@ export default function MasterHubPage({ entityKey, refreshKey, onNotify }) {
         rows={rows}
         rowKey={(r, i) => r.id || r[def.idField] || i}
         columns={gridColumns}
-        onExportExcel={() => exportFile('excel')}
-        onExportPdf={() => exportFile('pdf')}
         toolbarExtra={
           <button type="button" className="vc-btn vc-btn-primary" onClick={openCreate}>
             + Thêm mới
@@ -132,66 +155,64 @@ export default function MasterHubPage({ entityKey, refreshKey, onNotify }) {
       />
 
       {modalMode ? (
-        <div className="vc-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setModalMode(null)}>
-          <div className="vc-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>
-              {modalMode === 'create' ? `Thêm mới · ${def.shortLabel}` : `Cập nhật · ${def.shortLabel}`}
-            </h3>
-            <form onSubmit={saveForm} style={{ display: 'grid', gap: '12px' }}>
-              <div className="hcc-form-grid">
-                {def.fields.map((f) => {
-                  const disabled = modalMode === 'edit' && f.createOnly;
-                  if (f.type === 'checkbox') {
-                    return (
-                      <label key={f.name} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', fontWeight: 600 }}>
-                        <input
-                          type="checkbox"
-                          checked={Boolean(formState[f.name])}
-                          onChange={(e) => setFormState({ ...formState, [f.name]: e.target.checked })}
-                        />
-                        <span>{f.label}</span>
-                      </label>
-                    );
-                  }
-                  if (f.type === 'select') {
-                    return (
-                      <div key={f.name} className="hcc-field">
-                        <label>{f.label}</label>
-                        <select
-                          value={formState[f.name] ?? ''}
-                          disabled={disabled}
-                          onChange={(e) => setFormState({ ...formState, [f.name]: e.target.value })}
-                        >
-                          {(f.options || []).map((op) => (
-                            <option key={op} value={op}>{op}</option>
-                          ))}
-                        </select>
-                      </div>
-                    );
-                  }
+        <HccModal
+          title={modalMode === 'create' ? `Thêm mới · ${def.shortLabel}` : `Cập nhật · ${def.shortLabel}`}
+          onClose={() => setModalMode(null)}
+        >
+          <form onSubmit={saveForm} style={{ display: 'grid', gap: '12px' }}>
+            <div className="hcc-form-grid">
+              {def.fields.map((f) => {
+                const disabled = modalMode === 'edit' && f.createOnly;
+                if (f.type === 'checkbox') {
+                  return (
+                    <label key={f.name} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', fontWeight: 600 }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(formState[f.name])}
+                        onChange={(e) => setFormState({ ...formState, [f.name]: e.target.checked })}
+                      />
+                      <span>{f.label}</span>
+                    </label>
+                  );
+                }
+                if (f.type === 'select') {
                   return (
                     <div key={f.name} className="hcc-field">
-                      <label>{f.label}{f.required ? ' *' : ''}</label>
-                      <input
-                        type={f.type === 'number' ? 'number' : 'text'}
+                      <label>{f.label}</label>
+                      <select
                         value={formState[f.name] ?? ''}
                         disabled={disabled}
-                        required={f.required}
                         onChange={(e) => setFormState({ ...formState, [f.name]: e.target.value })}
-                      />
+                      >
+                        {(f.options || []).map((op) => (
+                          <option key={op} value={op}>{op}</option>
+                        ))}
+                      </select>
                     </div>
                   );
-                })}
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" className="vc-btn" onClick={() => setModalMode(null)}>Đóng</button>
-                <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>
-                  {busy ? 'Đang lưu...' : 'Lưu thay đổi'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+                }
+                return (
+                  <div key={f.name} className="hcc-field">
+                    <label>{f.label}{f.required ? ' *' : ''}</label>
+                    <input
+                      type={f.type === 'number' ? 'number' : 'text'}
+                      value={formState[f.name] ?? ''}
+                      disabled={disabled}
+                      required={f.required}
+                      onChange={(e) => setFormState({ ...formState, [f.name]: e.target.value })}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="vc-btn" onClick={() => setModalMode(null)}>Đóng</button>
+              <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>
+                {busy ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </button>
+            </div>
+          </form>
+        </HccModal>
       ) : null}
     </div>
   );

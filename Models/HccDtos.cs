@@ -1,4 +1,11 @@
+using System.Text.Json;
+
 namespace MiniHCC.Models;
+
+public sealed record ExportTableRequest(
+    string? Title,
+    List<string>? Columns,
+    List<List<JsonElement>>? Rows);
 
 public sealed record LoginRequest(string Email, string Password);
 

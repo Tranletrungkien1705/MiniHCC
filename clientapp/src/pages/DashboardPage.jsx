@@ -1,12 +1,21 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { VinaDataGrid, VinaExportBar, VinaWorkflowMap } from '../vinacore-ui';
+import React, { useEffect, useState } from 'react';
+import { VinaDataGrid, VinaWorkflowMap, useVinaPageExport } from '../vinacore-ui';
 import { apiFetch, downloadFile } from '../api';
 
-export default function DashboardPage({ onNavigate, refreshKey, onNotify }) {
+export default function DashboardPage({ onNavigate, refreshKey }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [activeStepId, setActiveStepId] = useState('hcc-b2-72h');
+
+  useVinaPageExport(
+    {
+      title: 'Báo cáo Điều hành Chăm sóc Khách hàng MiniHCC',
+      onExportExcel: () => downloadFile('/api/export/excel?scope=overview', 'MiniHCC_BaoCaoDieuHanh.xlsx'),
+      onExportPdf: () => downloadFile('/api/export/pdf?scope=overview', 'MiniHCC_BaoCaoDieuHanh.pdf')
+    },
+    []
+  );
 
   useEffect(() => {
     let active = true;
@@ -24,24 +33,21 @@ export default function DashboardPage({ onNavigate, refreshKey, onNotify }) {
       .finally(() => {
         if (active) setLoading(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [refreshKey]);
-
-  const handleExport = async (fmt) => {
-    try {
-      await downloadFile(`/api/export/${fmt}?scope=overview`, `MiniHCC_BaoCaoDieuHanh.${fmt === 'excel' ? 'xlsx' : 'pdf'}`);
-      onNotify?.(`Đã xuất file ${fmt.toUpperCase()} báo cáo điều hành.`);
-    } catch (e) {
-      onNotify?.(e.message, true);
-    }
-  };
 
   if (loading && !data) {
     return <div className="vc-card">Đang tải dữ liệu điều hành MiniHCC...</div>;
   }
 
   if (err && !data) {
-    return <div className="vc-card" style={{ color: '#b91c1c' }}>Lỗi tải Dashboard: {err}</div>;
+    return (
+      <div className="vc-card" style={{ color: '#b91c1c' }}>
+        Lỗi tải Dashboard: {err}
+      </div>
+    );
   }
 
   const d = data || {};
@@ -160,15 +166,9 @@ export default function DashboardPage({ onNavigate, refreshKey, onNotify }) {
             Giám sát thời gian thực CSKH 72h sau dịch vụ, Khảo sát giao xe VIN, Giải cứu No-Show, Khiếu nại SLA &amp; Chiến dịch Zalo ZNS
           </p>
         </div>
-        <VinaExportBar
-          onExportExcel={() => handleExport('excel')}
-          onExportPdf={() => handleExport('pdf')}
-          extraActions={
-            <button type="button" className="vc-btn vc-btn-primary" onClick={() => onNavigate?.('care72h')}>
-              Vào hàng đợi gọi 72h
-            </button>
-          }
-        />
+        <button type="button" className="vc-btn vc-btn-primary" onClick={() => onNavigate?.('care72h')}>
+          Vào hàng đợi gọi 72h
+        </button>
       </div>
 
       {/* 6 Executive KPIs */}
@@ -241,17 +241,25 @@ export default function DashboardPage({ onNavigate, refreshKey, onNotify }) {
                   <rect x={xBase} y={180 - h1} width="16" height={h1} rx="3" fill="#0057b8" />
                   <rect x={xBase + 19} y={180 - h2} width="16" height={h2} rx="3" fill="#0ea5e9" />
                   <rect x={xBase + 38} y={180 - h3} width="16" height={h3} rx="3" fill="#10b981" />
-                  <text x={xBase + 27} y="198" textAnchor="middle" fontSize="11" fill="#475569">{t.dayLabel}</text>
+                  <text x={xBase + 27} y="198" textAnchor="middle" fontSize="11" fill="#475569">
+                    {t.dayLabel}
+                  </text>
                 </g>
               );
             })}
             <g transform="translate(55, 6)">
               <rect x="0" y="2" width="10" height="10" rx="2" fill="#0057b8" />
-              <text x="15" y="11" fontSize="11" fill="#334155">Gọi 72h</text>
+              <text x="15" y="11" fontSize="11" fill="#334155">
+                Gọi 72h
+              </text>
               <rect x="80" y="2" width="10" height="10" rx="2" fill="#0ea5e9" />
-              <text x="95" y="11" fontSize="11" fill="#334155">Khảo sát VIN</text>
+              <text x="95" y="11" fontSize="11" fill="#334155">
+                Khảo sát VIN
+              </text>
               <rect x="185" y="2" width="10" height="10" rx="2" fill="#10b981" />
-              <text x="200" y="11" fontSize="11" fill="#334155">Lịch hẹn xưởng</text>
+              <text x="200" y="11" fontSize="11" fill="#334155">
+                Lịch hẹn xưởng
+              </text>
             </g>
           </svg>
         </div>
@@ -290,8 +298,6 @@ export default function DashboardPage({ onNavigate, refreshKey, onNotify }) {
           rows={leaderboard}
           rowKey={(r) => r.dealerCode}
           searchPlaceholder="Tìm đại lý theo mã, tên hoặc khu vực..."
-          onExportExcel={() => handleExport('excel')}
-          onExportPdf={() => handleExport('pdf')}
           columns={[
             { key: 'dealerCode', header: 'Mã ĐL', nowrap: true },
             { key: 'dealerName', header: 'Tên Đại lý' },

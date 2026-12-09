@@ -18,6 +18,116 @@ body {
   background: linear-gradient(180deg, #091731 0%, #0f2750 100%);
   width: 272px;
   flex: 0 0 272px;
+  transition: width 0.18s ease, flex-basis 0.18s ease, transform 0.22s ease;
+}
+
+.vc-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.vc-collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+@media (min-width: 1025px) {
+  .vc-sidebar.collapsed {
+    width: 62px;
+    flex: 0 0 62px;
+  }
+
+  .vc-sidebar.collapsed .vc-sidebar-brand,
+  .vc-sidebar.collapsed .hcc-nav-search,
+  .vc-sidebar.collapsed .hcc-nav-group-label,
+  .vc-sidebar.collapsed .hcc-nav-label,
+  .vc-sidebar.collapsed .hcc-sidebar-foot {
+    display: none;
+  }
+
+  .vc-sidebar.collapsed .vc-sidebar-header {
+    justify-content: center;
+    padding: 14px 8px;
+  }
+
+  .vc-sidebar.collapsed .vc-nav-item {
+    justify-content: center;
+    padding: 10px 6px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .vc-collapse-btn {
+    display: none;
+  }
+}
+
+.hcc-brand-mark {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0c1f3f, #0057b8);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  letter-spacing: 0.03em;
+}
+
+.hcc-topbar-meta {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.hcc-topbar-crumb {
+  font-size: 11.5px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hcc-topbar-actions {
+  justify-content: flex-end;
+}
+
+.hcc-kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+
+.hcc-sidebar-foot {
+  font-size: 12px;
+  color: #94a3b8;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 10px;
+}
+
+.hcc-nav-icon {
+  flex: 0 0 auto;
+}
+
+.hcc-nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hcc-nav-search {
@@ -123,15 +233,101 @@ body {
   word-break: break-word;
 }
 
+.hcc-modal-sm {
+  width: min(460px, calc(100vw - 24px));
+}
+
+.hcc-sso-panel {
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.hcc-session-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hcc-session-item {
+  background: #f8fafc;
+  border: 1px solid var(--hcc-border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  min-width: 0;
+}
+
+.hcc-session-k {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--hcc-muted);
+}
+
+.hcc-session-v {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--hcc-navy);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.hcc-cmd-list {
+  max-height: 360px;
+  overflow-y: auto;
+  display: grid;
+  gap: 4px;
+}
+
+.hcc-cmd-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 9px 11px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.hcc-cmd-item:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
 @media (max-width: 768px) {
   .hcc-section-header {
     flex-direction: column;
+    align-items: flex-start;
+  }
+  .hcc-section-header.hcc-modal-head {
+    flex-direction: row;
     align-items: flex-start;
   }
   .hcc-section-header .vc-export-bar {
     width: 100%;
     max-width: 100%;
     flex-wrap: wrap;
+  }
+  .hcc-topbar-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .hcc-cmd-btn {
+    display: none;
+  }
+  .hcc-session-grid {
+    grid-template-columns: 1fr;
   }
 }
 
