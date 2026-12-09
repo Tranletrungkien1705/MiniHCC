@@ -78,19 +78,21 @@ function AppInner() {
   const [activeKey, setActiveKey] = useState('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [openGroups, setOpenGroups] = useState(() => ({ [NAV_GROUPS[0].group]: true }));
   const [navSearch, setNavSearch] = useState('');
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
 
   const [auth, setAuth] = useState(() => getSavedAuth());
   const [session, setSession] = useState(DEFAULT_SESSION);
+  const [ssoError, setSsoError] = useState('');
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
   const [exportBusy, setExportBusy] = useState('');
 
-  const { exportConfig } = useVinaPageExportContext();
+  const { exportConfig, setExportConfig } = useVinaPageExportContext();
 
   const notify = useCallback((text, isError = false) => {
     setToast({ text, isError });
@@ -124,6 +126,7 @@ function AppInner() {
     const params = new URLSearchParams(window.location.search);
     const ssoErr = params.get('sso_error');
     if (ssoErr) {
+      setSsoError(ssoErr);
       notify(`Đăng nhập tập trung MiniSSO chưa hoàn tất (${ssoErr}). Vui lòng bấm Đăng nhập MiniSSO để thử lại.`, true);
       params.delete('sso_error');
       const clean = `${window.location.pathname}${params.toString() ? `?${params}` : ''}`;
@@ -198,6 +201,17 @@ function AppInner() {
     return ALL_NAV_ITEMS.find((i) => i.key === activeKey) || ALL_NAV_ITEMS[0];
   }, [activeKey]);
 
+  useEffect(() => {
+    setExportConfig(null);
+    if (activeMeta?.group) {
+      setOpenGroups((prev) => ({ ...prev, [activeMeta.group]: true }));
+    }
+  }, [activeKey, activeMeta?.group, setExportConfig]);
+
+  const toggleGroup = (grpName) => {
+    setOpenGroups((prev) => ({ ...prev, [grpName]: !prev[grpName] }));
+  };
+
   const handleTopbarExport = async (kind) => {
     if (exportBusy) return;
     const handler = kind === 'xlsx' ? exportConfig?.onExportExcel : exportConfig?.onExportPdf;
@@ -224,6 +238,12 @@ function AppInner() {
   const ssoPortalUrl = session.ssoPortalUrl || 'https://minisso.onrender.com/portal';
   const ssoAuthority = session.ssoAuthority || 'https://minisso.onrender.com';
   const ssoRegisterUrl = session.ssoRegisterUrl || 'https://minisso.onrender.com/register';
+
+  useEffect(() => {
+    if (session.checked && !isAuthenticated && !ssoError) {
+      startSsoLogin();
+    }
+  }, [session.checked, isAuthenticated, ssoError, startSsoLogin]);
 
   const renderPage = () => {
     if (activeKey === 'dashboard') {
@@ -275,8 +295,45 @@ function AppInner() {
     return <DashboardPage onNavigate={setActiveKey} refreshKey={refreshKey} onNotify={notify} />;
   };
 
+  if (!session.checked || (!isAuthenticated && !ssoError)) {
+    return (
+      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 20 }}>
+        <div style={{ maxWidth: 420, width: '100%', textAlign: 'center', padding: 28, background: '#1e293b', color: '#f8fafc', borderRadius: 16, border: '1px solid rgba(148,163,184,0.25)' }}>
+          <div className="hcc-brand-mark" style={{ margin: '0 auto 12px', width: 44, height: 44, fontSize: 16 }}>HC</div>
+          <h2 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 800 }}>MiniHCC · Đang chuyển tới MiniSSO</h2>
+          <p style={{ margin: 0, color: '#94a3b8', fontSize: 14 }}>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 20 }}>
+        <div style={{ maxWidth: 460, width: '100%', textAlign: 'center', padding: 28, background: '#1e293b', color: '#f8fafc', borderRadius: 16, border: '1px solid rgba(148,163,184,0.25)' }}>
+          <div className="hcc-brand-mark" style={{ margin: '0 auto 12px', width: 44, height: 44, fontSize: 16 }}>HC</div>
+          <h2 style={{ margin: '0 0 8px', fontSize: 19, fontWeight: 800 }}>Đăng nhập tập trung MiniSSO</h2>
+          <p style={{ margin: '0 0 18px', color: '#cbd5e1', fontSize: 14, lineHeight: 1.5 }}>
+            Phiên đăng nhập chưa hoàn tất ({ssoError}). Vui lòng xác thực tập trung qua MiniSSO.
+          </p>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button type="button" className="vc-btn vc-btn-primary" onClick={startSsoLogin}>
+              Đăng nhập tập trung qua MiniSSO
+            </button>
+            <a href={ssoRegisterUrl} className="vc-btn" style={{ textDecoration: 'none' }}>
+              Đăng ký tài khoản mới
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const hasSearch = Boolean(navSearch.trim());
+  const showPageExport = Boolean(exportConfig?.onExportExcel || exportConfig?.onExportPdf);
+
   return (
-    <div className="vc-shell">
+    <div className={`vc-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <VinaMobileDrawer
         open={mobileNavOpen}
         onClose={() => setMobileNavOpen(false)}
@@ -300,26 +357,37 @@ function AppInner() {
           placeholder="Lọc nhanh phân hệ & Master..."
           aria-label="Lọc thanh điều hướng"
         />
-        {filteredGroups.map((grp) => (
-          <div key={grp.group}>
-            <div className="hcc-nav-group-label">{grp.group}</div>
-            {grp.items.map((item) => (
+        {filteredGroups.map((grp) => {
+          const isOpen = hasSearch || Boolean(openGroups[grp.group]);
+          return (
+            <div key={grp.group}>
               <button
-                key={item.key}
                 type="button"
-                title={item.label}
-                className={`vc-nav-item ${activeKey === item.key ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveKey(item.key);
-                  setMobileNavOpen(false);
-                }}
+                className="hcc-nav-group-btn"
+                aria-expanded={isOpen}
+                onClick={() => toggleGroup(grp.group)}
               >
-                <span className="hcc-nav-icon">{item.icon}</span>
-                <span className="hcc-nav-label">{item.label}</span>
+                <span>{grp.group}</span>
+                <span>{isOpen ? '▾' : '▸'}</span>
               </button>
-            ))}
-          </div>
-        ))}
+              {isOpen && grp.items.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  title={item.label}
+                  className={`vc-nav-item ${activeKey === item.key ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveKey(item.key);
+                    setMobileNavOpen(false);
+                  }}
+                >
+                  <span className="hcc-nav-icon">{item.icon}</span>
+                  <span className="hcc-nav-label">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          );
+        })}
       </VinaMobileDrawer>
 
       <div className="vc-main-wrap">
@@ -334,6 +402,15 @@ function AppInner() {
             >
               ☰
             </button>
+            <button
+              type="button"
+              className="vc-btn hcc-desktop-toggle"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              title={sidebarCollapsed ? 'Mở menu trái' : 'Thu gọn menu trái'}
+              aria-label={sidebarCollapsed ? 'Mở menu trái' : 'Thu gọn menu trái'}
+            >
+              {sidebarCollapsed ? '☰' : '⇄'}
+            </button>
             <div className="hcc-brand-mark" aria-hidden="true">HC</div>
             <div className="hcc-topbar-meta">
               <div className="vc-topbar-title">{activeMeta.label}</div>
@@ -343,25 +420,7 @@ function AppInner() {
             </div>
           </div>
 
-          <div className="vc-export-bar hcc-topbar-actions" role="toolbar" aria-label="Công cụ màn hình hiện tại">
-            <button
-              type="button"
-              className="vc-btn vc-btn-excel"
-              disabled={Boolean(exportBusy) || !exportConfig?.onExportExcel}
-              onClick={() => handleTopbarExport('xlsx')}
-              title={`Xuất Excel (.xlsx) · ${exportConfig?.title || activeMeta.label}`}
-            >
-              {exportBusy === 'xlsx' ? 'Đang xuất Excel...' : 'Xuất Excel (.xlsx)'}
-            </button>
-            <button
-              type="button"
-              className="vc-btn vc-btn-pdf"
-              disabled={Boolean(exportBusy) || !exportConfig?.onExportPdf}
-              onClick={() => handleTopbarExport('pdf')}
-              title={`In / Tải PDF · ${exportConfig?.title || activeMeta.label}`}
-            >
-              {exportBusy === 'pdf' ? 'Đang tạo PDF...' : 'In / Tải PDF'}
-            </button>
+          <div className="vc-export-bar hcc-topbar-actions" role="toolbar" aria-label="Công cụ hệ thống">
             <button
               type="button"
               className="vc-btn hcc-cmd-btn"
@@ -374,42 +433,50 @@ function AppInner() {
               Tìm nhanh <span className="hcc-kbd">Ctrl+K</span>
             </button>
 
-            {isAuthenticated ? (
-              <>
-                <button
-                  type="button"
-                  className="vc-btn"
-                  onClick={() => setSessionModalOpen(true)}
-                  title="Thông tin phiên MiniSSO & Tổ chức"
-                >
-                  [{displayTenant}] {displayName}
-                </button>
-                <button type="button" className="vc-btn" onClick={logout} title="Đăng xuất">
-                  Đăng xuất
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="vc-btn vc-btn-primary"
-                  onClick={startSsoLogin}
-                >
-                  Đăng nhập MiniSSO
-                </button>
-                <button
-                  type="button"
-                  className="vc-btn"
-                  onClick={() => setAuthModalOpen(true)}
-                >
-                  Tài khoản / ĐK
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              className="vc-btn"
+              onClick={() => setSessionModalOpen(true)}
+              title="Thông tin phiên MiniSSO & Tổ chức"
+            >
+              [{displayTenant}] {displayName}
+            </button>
+            <button type="button" className="vc-btn" onClick={logout} title="Đăng xuất">
+              Đăng xuất
+            </button>
           </div>
         </header>
 
-        <main className="vc-main-content">{renderPage()}</main>
+        <main className="vc-main-content">
+          {showPageExport ? (
+            <div className="hcc-page-subbar" role="toolbar" aria-label="Xuất dữ liệu màn hình hiện tại">
+              <span className="hcc-subbar-label">{exportConfig?.title || activeMeta.label}</span>
+              <div className="hcc-subbar-actions">
+                {exportConfig?.onExportExcel ? (
+                  <button
+                    type="button"
+                    className="vc-btn vc-btn-excel"
+                    disabled={Boolean(exportBusy)}
+                    onClick={() => handleTopbarExport('xlsx')}
+                  >
+                    {exportBusy === 'xlsx' ? 'Đang xuất Excel...' : 'Xuất Excel (.xlsx)'}
+                  </button>
+                ) : null}
+                {exportConfig?.onExportPdf ? (
+                  <button
+                    type="button"
+                    className="vc-btn vc-btn-pdf"
+                    disabled={Boolean(exportBusy)}
+                    onClick={() => handleTopbarExport('pdf')}
+                  >
+                    {exportBusy === 'pdf' ? 'Đang tạo PDF...' : 'In / Tải PDF'}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+          {renderPage()}
+        </main>
       </div>
 
       {authModalOpen ? (
