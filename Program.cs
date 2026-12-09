@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -38,9 +39,20 @@ builder.Services.AddDbContext<AppDbContext>(opts =>
 
 builder.Services.AddHttpClient();
 
-var jwtSecret = Environment.GetEnvironmentVariable("JWT_SECRET")
-    ?? builder.Configuration["Jwt:Secret"]
-    ?? "MiniHCC_VinaCore_2026_Enterprise_Customer_Care_Jwt_Key_!98765";
+var jwtSecret = Environment.GetEnvironmentVariable("JWT_SIGNING_KEY")
+    ?? Environment.GetEnvironmentVariable("JWT_SECRET")
+    ?? builder.Configuration["Jwt:Secret"];
+if (string.IsNullOrWhiteSpace(jwtSecret))
+{
+    if (builder.Environment.IsProduction())
+    {
+        throw new InvalidOperationException("JWT_SIGNING_KEY environment variable is required in Production.");
+    }
+    jwtSecret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+    Console.Error.WriteLine("[WARN] JWT_SIGNING_KEY not set: generated an ephemeral random 32-byte key (dev/test only). Tokens are invalid after restart.");
+}
+// HccAuthService (token issuer) reads JWT_SECRET first; publish the resolved key so issuer and validator always match.
+Environment.SetEnvironmentVariable("JWT_SECRET", jwtSecret);
 var signingKey = new SymmetricSecurityKey(SHA256.HashData(Encoding.UTF8.GetBytes(jwtSecret)));
 
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
@@ -130,7 +142,34 @@ builder.Services.AddAuthentication(options =>
         }
     };
 });
-builder.Services.AddAuthorization();
+static bool IsAnonymousAllowedPath(PathString p) =>
+    p.StartsWithSegments("/health") || p.StartsWithSegments("/healthz")
+    || p.StartsWithSegments("/api/auth") || p.StartsWithSegments("/api/v1/auth")
+    || p.StartsWithSegments("/api/v1/consent") || p.StartsWithSegments("/api/v1/copilot");
+
+builder.Services.AddAuthorization(o =>
+{
+    // Endpoints without explicit auth metadata require an authenticated user,
+    // except health checks and auth endpoints (we cannot annotate library-mapped auth endpoints).
+    o.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAssertion(c =>
+            c.User.Identity?.IsAuthenticated == true
+            || (c.Resource is HttpContext hc && IsAnonymousAllowedPath(hc.Request.Path)))
+        .Build();
+});
+
+static bool IsAllowedOrigin(string origin)
+{
+    if (!Uri.TryCreate(origin, UriKind.Absolute, out var u)) return false;
+    var h = u.Host.ToLowerInvariant();
+    return h == "localhost" || h == "127.0.0.1" || h == "onrender.com" || h.EndsWith(".onrender.com");
+}
+
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+    .SetIsOriginAllowed(IsAllowedOrigin)
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .AllowCredentials()));
 
 builder.Services.Configure<ForwardedHeadersOptions>(opts =>
 {
@@ -183,6 +222,7 @@ builder.Services.AddScoped<HccExportService>();
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -194,7 +234,8 @@ app.MapGet("/healthz", () => Results.Ok(new
     service = "MiniHCC",
     seedState = seedCoordinator.State.ToString(),
     timestampUtc = DateTimeOffset.UtcNow
-}));
+})).AllowAnonymous();
+app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "MiniHCC" })).AllowAnonymous();
 
 // Initialize database: non-blocking background seed on PostgreSQL Production; fast synchronous on local SQLite / Testing
 if (isPostgres && !app.Environment.IsEnvironment("Testing"))
@@ -250,7 +291,7 @@ app.MapFallback(async ctx =>
     }
     ctx.Response.StatusCode = StatusCodes.Status200OK;
     await ctx.Response.WriteAsync("<!doctype html><html><body>MiniHCC API Ready</body></html>");
-});
+}).AllowAnonymous();
 
 app.Run();
 

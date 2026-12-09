@@ -23,6 +23,14 @@ public sealed class MiniHccEnterpriseTests
         return doc.GetProperty("token").GetString()!;
     }
 
+    private static async Task<HttpClient> CreateAuthenticatedClientAsync(HccTestFactory factory, string email = "admin@vinahcc.vn")
+    {
+        var client = factory.CreateClient();
+        var token = await LoginAsAsync(client, email);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
     [Fact]
     public async Task T01_Healthz_Returns200Immediately()
     {
@@ -57,7 +65,11 @@ public sealed class MiniHccEnterpriseTests
     public async Task T03_Dashboard_ReturnsSeededKpisAndDealerLeaderboard()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var anonClient = factory.CreateClient();
+        var anonResp = await anonClient.GetAsync("/api/dashboard");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonResp.StatusCode);
+
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         var resp = await client.GetAsync("/api/dashboard");
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
@@ -73,7 +85,7 @@ public sealed class MiniHccEnterpriseTests
     public async Task T04_Care72h_LowScore_AutoEscalatesToComplaintAndEticket()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         var resp = await client.PostAsJsonAsync("/api/care72h/CSI72-2605-001/call", new
         {
@@ -100,7 +112,7 @@ public sealed class MiniHccEnterpriseTests
     public async Task T05_Care72h_HighScore_CompletesWithoutEscalation_AndUpdatesSummaryReport()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         var resp = await client.PostAsJsonAsync("/api/care72h/CSI72-2605-002/call", new
         {
@@ -124,7 +136,7 @@ public sealed class MiniHccEnterpriseTests
     public async Task T06_VinSurvey_BatchImport_SendZalo_SubmitAndDealerReport()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         var importResp = await client.PostAsJsonAsync("/api/vin-surveys/import", new
         {
@@ -174,7 +186,7 @@ public sealed class MiniHccEnterpriseTests
     public async Task T07_Appointment_MarkNoShow_AutoCreatesNoShowAndRescueRebooks()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         var createResp = await client.PostAsJsonAsync("/api/appointments", new
         {
@@ -216,7 +228,7 @@ public sealed class MiniHccEnterpriseTests
     public async Task T08_ComplaintsAndCallbacks_LifecycleAndCallDetailReport()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         var createResp = await client.PostAsJsonAsync("/api/complaints", new
         {
@@ -252,7 +264,7 @@ public sealed class MiniHccEnterpriseTests
     public async Task T09_ZaloCampaign_DispatchIncrementsSentAndDelivered()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         var beforeList = await client.GetFromJsonAsync<JsonElement>("/api/zalo-campaigns");
         var first = beforeList[0];
@@ -272,7 +284,7 @@ public sealed class MiniHccEnterpriseTests
     public async Task T10_MasterDataHub_FullCrudAcrossDealersAndModels()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         var listDealers = await client.GetFromJsonAsync<JsonElement>("/api/masters/dealers");
         Assert.True(listDealers.GetArrayLength() >= 10);
@@ -318,7 +330,7 @@ public sealed class MiniHccEnterpriseTests
     public async Task T11_ExportPdf_ReturnsValidPdfMagicBytes_AcrossAllScopes()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         foreach (var scope in new[] { "overview", "72h", "vin-survey" })
         {
@@ -335,7 +347,7 @@ public sealed class MiniHccEnterpriseTests
     public async Task T12_ExportExcel_ReturnsValidXlsxZipMagicBytes_AndReadableSheets()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         var resp = await client.GetAsync("/api/export/excel?scope=overview");
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
@@ -354,7 +366,7 @@ public sealed class MiniHccEnterpriseTests
     public async Task T13_TwoTierConsent_Enforces400WhenTier1Missing_OnAuthAndMemberRegistration()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         // Auth register without Tier 1 -> 400
         var badAuth = await client.PostAsJsonAsync("/api/auth/register", new
@@ -512,7 +524,7 @@ public sealed class MiniHccEnterpriseTests
     public async Task T17_PerScreenAndTableExports_ReturnValidContextSpecificXlsxAndPdf()
     {
         using var factory = new HccTestFactory();
-        using var client = factory.CreateClient();
+        using var client = await CreateAuthenticatedClientAsync(factory);
 
         foreach (var scope in new[] { "appointments", "noshows", "complaints", "tickets", "callbacks", "zalo-campaigns", "master:car-models", "reports" })
         {

@@ -21,9 +21,10 @@ public sealed class HccAuthService
     {
         _db = db;
         _consentStore = consentStore;
-        _jwtSecret = Environment.GetEnvironmentVariable("JWT_SECRET")
+        _jwtSecret = Environment.GetEnvironmentVariable("JWT_SIGNING_KEY")
+            ?? Environment.GetEnvironmentVariable("JWT_SECRET")
             ?? config["Jwt:Secret"]
-            ?? "MiniHCC_VinaCore_2026_Enterprise_Customer_Care_Jwt_Key_!98765";
+            ?? throw new InvalidOperationException("JWT_SIGNING_KEY or JWT_SECRET must be configured.");
     }
 
     public SymmetricSecurityKey GetSigningKey() =>
