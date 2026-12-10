@@ -55,7 +55,7 @@ if (string.IsNullOrWhiteSpace(jwtSecret))
 Environment.SetEnvironmentVariable("JWT_SECRET", jwtSecret);
 var signingKey = new SymmetricSecurityKey(SHA256.HashData(Encoding.UTF8.GetBytes(jwtSecret)));
 
-var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
+var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso-pw2f.onrender.com";
 var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "service-secret-demo";
 
 static string? ExtractBearerOrCookieToken(HttpContext ctx)
