@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  VinaAppRail,
   VinaCopilotDrawer,
   VinaMobileDrawer,
   VinaPageExportProvider,
@@ -334,6 +335,7 @@ function AppInner() {
 
   return (
     <div className={`vc-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <VinaAppRail activeKey="FORM" />
       <VinaMobileDrawer
         open={mobileNavOpen}
         onClose={() => setMobileNavOpen(false)}

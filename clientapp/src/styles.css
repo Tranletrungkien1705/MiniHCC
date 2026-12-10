@@ -119,6 +119,20 @@ body {
   letter-spacing: 0.03em;
 }
 
+.vc-topbar {
+  background: #ffffff;
+  color: #0e223d;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.vc-topbar .vc-topbar-title {
+  color: #0e223d;
+}
+
+.vc-topbar .hcc-brand-mark {
+  background: #00703c;
+}
+
 .hcc-topbar-meta {
   min-width: 0;
   overflow: hidden;

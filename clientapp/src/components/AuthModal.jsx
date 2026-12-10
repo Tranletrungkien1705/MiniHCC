@@ -21,6 +21,7 @@ export default function AuthModal({
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('care72h@vinahcc.vn');
   const [password, setPassword] = useState('Hcc@2026');
+  const [showPw, setShowPw] = useState(false);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState('CareAgent');
@@ -198,7 +199,23 @@ export default function AuthModal({
           </div>
           <div className="hcc-field">
             <label>Mật khẩu *</label>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showPw ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                style={{ width: '100%', paddingRight: 38, boxSizing: 'border-box' }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPw((v) => !v)}
+                aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, cursor: 'pointer', fontSize: 16 }}
+              >
+                {showPw ? '🙈' : '👁'}
+              </button>
+            </div>
           </div>
         </div>
 
