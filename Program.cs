@@ -223,6 +223,8 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseCors();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -258,10 +260,6 @@ else
     var consent = scope.ServiceProvider.GetRequiredService<VinaConsentStore>();
     await HccSeeder.SeedAsync(db, consent);
 }
-
-// Serve static SPA assets
-app.UseDefaultFiles();
-app.UseStaticFiles();
 
 // Platform & Domain Endpoints
 app.UseVinaCorePlatform();
