@@ -14,7 +14,7 @@ const COMP_STATUS = {
 const EXPORT_META = {
   complaints: {
     scope: 'complaints',
-    title: 'Quản lý Khiếu nại & Leo thang SLA',
+    title: 'Quản lý Khiếu nại & Báo quá hạn',
     file: 'MiniHCC_KhieuNaiSLA'
   },
   tickets: {

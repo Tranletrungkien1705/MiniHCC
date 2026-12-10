@@ -111,7 +111,7 @@ export default function DashboardPage({ onNavigate, refreshKey }) {
       id: 'hcc-b5-complaint',
       stepNo: 5,
       phase: 'approve',
-      title: 'Xử lý Khiếu nại & Leo thang SLA',
+      title: 'Xử lý Khiếu nại & Báo quá hạn',
       subtitle: 'Theo dõi phiếu khiếu nại, eTicket & cảnh báo vi phạm SLA',
       role: 'Trưởng ca',
       count: openComplaints,

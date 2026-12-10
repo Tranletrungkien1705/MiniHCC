@@ -75,7 +75,8 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: #93c5fd;
-  padding: 10px 10px 6px;
+  min-height: 38px;
+  padding: 8px 10px;
   text-align: left;
 }
 .hcc-nav-group-btn:hover {

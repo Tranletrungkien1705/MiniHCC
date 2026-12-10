@@ -99,14 +99,14 @@ export const MASTER_DEFINITIONS = {
     columns: [
       { key: 'complaintGroupType', header: 'Mã Nhóm KN', nowrap: true },
       { key: 'complaintGroupTypeName', header: 'Tên Nhóm Khiếu nại' },
-      { key: 'defaultSlaHours', header: 'SLA Chuẩn (giờ)', numeric: true },
+      { key: 'defaultSlaHours', header: 'Hạn xử lý chuẩn (giờ)', numeric: true },
       { key: 'remark', header: 'Ghi chú' },
       { key: 'flagActive', header: 'Trạng thái', render: (v) => (v ? 'Hoạt động' : 'Ngưng') }
     ],
     fields: [
       { name: 'complaintGroupType', label: 'Mã Nhóm KN', required: true, createOnly: true },
       { name: 'complaintGroupTypeName', label: 'Tên Nhóm KN', required: true },
-      { name: 'defaultSlaHours', label: 'Hạn SLA chuẩn (giờ)', type: 'number', defaultValue: 24 },
+      { name: 'defaultSlaHours', label: 'Thời hạn xử lý chuẩn (giờ)', type: 'number', defaultValue: 24 },
       { name: 'remark', label: 'Ghi chú' },
       { name: 'flagActive', label: 'Đang hoạt động', type: 'checkbox', defaultValue: true }
     ]

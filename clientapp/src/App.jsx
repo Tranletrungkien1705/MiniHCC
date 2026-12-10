@@ -19,7 +19,7 @@ import MasterHubPage from './pages/MasterHubPage';
 
 const NAV_GROUPS = [
   {
-    group: 'Tầng 1 · Đầu vào Xe VIN & Master (Input)',
+    group: 'Dữ liệu xe & Danh mục',
     items: [
       { key: 'dashboard', label: 'Tổng quan Điều hành HCC', icon: '📊' },
       { key: 'garage', label: 'Đồng bộ Xe VIN & Garage KH', icon: '🚘' },
@@ -32,7 +32,7 @@ const NAV_GROUPS = [
     ]
   },
   {
-    group: 'Tầng 2 · Chăm sóc 72h, VIN & Xưởng 3S (Process)',
+    group: 'Chăm sóc khách & Xưởng dịch vụ',
     items: [
       { key: 'care72h', label: 'Hàng đợi Chăm sóc 72h sau DV', icon: '📞' },
       { key: 'vin-survey', label: 'Khảo sát Giao xe theo VIN (NPS)', icon: '🚗' },
@@ -42,16 +42,16 @@ const NAV_GROUPS = [
     ]
   },
   {
-    group: 'Tầng 3 · Giải cứu No-Show, Khiếu nại & SLA (Approve)',
+    group: 'Khách bỏ hẹn & Khiếu nại',
     items: [
       { key: 'noshows', label: 'Giải cứu Lịch hẹn No-Show', icon: '🚨' },
-      { key: 'complaints', label: 'Xử lý Khiếu nại & Leo thang SLA', icon: '⚖️' },
+      { key: 'complaints', label: 'Xử lý Khiếu nại & Báo quá hạn', icon: '⚖️' },
       { key: 'tickets', label: 'eTicket Hỗ trợ', icon: '🎫' },
       { key: 'callbacks', label: 'Tổng đài Callback', icon: '🎧' }
     ]
   },
   {
-    group: 'Tầng 4 · Zalo MiniApp & Xếp hạng ĐL BI (Marketing & BI)',
+    group: 'Zalo & Báo cáo đại lý',
     items: [
       { key: 'zalo-campaigns', label: 'Chiến dịch Zalo ZNS & MiniApp', icon: '💬' },
       { key: 'zalo-templates', label: 'Mẫu tin Zalo ZNS', icon: '🧩' },
@@ -79,7 +79,7 @@ function AppInner() {
   const [activeKey, setActiveKey] = useState('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [openGroups, setOpenGroups] = useState(() => ({ [NAV_GROUPS[0].group]: true }));
+  const [openGroups, setOpenGroups] = useState({});
   const [navSearch, setNavSearch] = useState('');
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
@@ -204,10 +204,7 @@ function AppInner() {
 
   useEffect(() => {
     setExportConfig(null);
-    if (activeMeta?.group) {
-      setOpenGroups((prev) => ({ ...prev, [activeMeta.group]: true }));
-    }
-  }, [activeKey, activeMeta?.group, setExportConfig]);
+  }, [activeKey, setExportConfig]);
 
   const toggleGroup = (grpName) => {
     setOpenGroups((prev) => ({ ...prev, [grpName]: !prev[grpName] }));
