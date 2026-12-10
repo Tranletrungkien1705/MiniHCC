@@ -3,6 +3,8 @@ import {
   VinaAppRail,
   VinaCopilotDrawer,
   VinaMobileDrawer,
+  VinaI18nProvider,
+  VinaLanguageSwitcher,
   VinaPageExportProvider,
   useVinaPageExportContext
 } from './vinacore-ui';
@@ -432,6 +434,7 @@ function AppInner() {
               Tìm nhanh <span className="hcc-kbd">Ctrl+K</span>
             </button>
 
+            <VinaLanguageSwitcher />
             <button
               type="button"
               className="vc-btn"
@@ -611,8 +614,10 @@ function AppInner() {
 
 export default function App() {
   return (
-    <VinaPageExportProvider>
-      <AppInner />
-    </VinaPageExportProvider>
+    <VinaI18nProvider>
+      <VinaPageExportProvider>
+        <AppInner />
+      </VinaPageExportProvider>
+    </VinaI18nProvider>
   );
 }
