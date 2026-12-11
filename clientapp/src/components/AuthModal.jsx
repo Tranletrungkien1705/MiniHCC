@@ -16,7 +16,7 @@ export default function AuthModal({
   onSuccess,
   onNotify,
   onStartSsoLogin,
-  ssoRegisterUrl = 'https://minisso.onrender.com/register'
+  ssoRegisterUrl = 'https://minisso-pw2f.onrender.com/register'
 }) {
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('care72h@vinahcc.vn');

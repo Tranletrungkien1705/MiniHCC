@@ -71,10 +71,10 @@ const DEFAULT_SESSION = {
   email: null,
   tenant: null,
   roles: [],
-  ssoAuthority: 'https://minisso.onrender.com',
+  ssoAuthority: 'https://minisso-pw2f.onrender.com',
   ssoLoginUrl: '/api/auth/sso/login',
-  ssoRegisterUrl: 'https://minisso.onrender.com/register',
-  ssoPortalUrl: 'https://minisso.onrender.com/portal'
+  ssoRegisterUrl: 'https://minisso-pw2f.onrender.com/register',
+  ssoPortalUrl: 'https://minisso-pw2f.onrender.com/portal'
 };
 
 function AppInner() {
@@ -235,9 +235,9 @@ function AppInner() {
   const displayEmail = session.email || auth.user?.email || '—';
   const displayTenant = session.tenant || auth.user?.dealerCode || 'VinaCore';
   const effectiveRoles = session.roles?.length ? session.roles : auth.user?.role ? [auth.user.role] : ['Guest'];
-  const ssoPortalUrl = session.ssoPortalUrl || 'https://minisso.onrender.com/portal';
-  const ssoAuthority = session.ssoAuthority || 'https://minisso.onrender.com';
-  const ssoRegisterUrl = session.ssoRegisterUrl || 'https://minisso.onrender.com/register';
+  const ssoPortalUrl = session.ssoPortalUrl || 'https://minisso-pw2f.onrender.com/portal';
+  const ssoAuthority = session.ssoAuthority || 'https://minisso-pw2f.onrender.com';
+  const ssoRegisterUrl = session.ssoRegisterUrl || 'https://minisso-pw2f.onrender.com/register';
 
   useEffect(() => {
     if (session.checked && !isAuthenticated && !ssoError) {
