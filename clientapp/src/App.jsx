@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  VinaAppRail,
+  VinaAppSwitcherButton,
   VinaCopilotDrawer,
-  VinaMobileDrawer,
   VinaI18nProvider,
   VinaLanguageSwitcher,
+  VinaNotifBell,
   VinaPageExportProvider,
+  VinaRowDetailHost,
   useVinaPageExportContext
 } from './vinacore-ui';
 import { MASTER_LIST } from './data/masterRegistry';
@@ -18,6 +19,57 @@ import WorkshopOpsPage from './pages/WorkshopOpsPage';
 import ComplaintsAndCallPage from './pages/ComplaintsAndCallPage';
 import ZaloAndLoyaltyPage from './pages/ZaloAndLoyaltyPage';
 import MasterHubPage from './pages/MasterHubPage';
+
+const MenuIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <line x1="4" x2="20" y1="6" y2="6" />
+    <line x1="4" x2="20" y1="12" y2="12" />
+    <line x1="4" x2="20" y1="18" y2="18" />
+  </svg>
+);
+
+const PanelLeftCloseIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M9 3v18" />
+    <path d="m16 15-3-3 3-3" />
+  </svg>
+);
+
+const PanelLeftOpenIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M9 3v18" />
+    <path d="m14 9 3 3-3 3" />
+  </svg>
+);
+
+const ChevronDownIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
+const ChevronRightIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m9 18 6-6-6-6" />
+  </svg>
+);
+
+const CloseIcon = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </svg>
+);
+
+const LogOutIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" x2="9" y1="12" y2="12" />
+  </svg>
+);
 
 const NAV_GROUPS = [
   {
@@ -333,63 +385,96 @@ function AppInner() {
   const showPageExport = Boolean(exportConfig?.onExportExcel || exportConfig?.onExportPdf);
 
   return (
-    <div className={`vc-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-      <VinaAppRail activeKey="FORM" />
-      <VinaMobileDrawer
-        open={mobileNavOpen}
-        onClose={() => setMobileNavOpen(false)}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-        brandTitle="MiniHCC · Care Center"
-        footerSlot={
-          <div className="hcc-sidebar-foot">
-            <a href={ssoPortalUrl} target="_blank" rel="noreferrer" style={{ color: '#93c5fd', fontWeight: 700, textDecoration: 'none' }}>
-              ← Cổng 39 Ứng dụng VinaCore
-            </a>
-            <div style={{ marginTop: '4px', opacity: 0.8 }}>VinaCore .NET 10 + React 19</div>
-          </div>
-        }
-      >
-        <input
-          type="search"
-          className="hcc-nav-search"
-          value={navSearch}
-          onChange={(e) => setNavSearch(e.target.value)}
-          placeholder="Lọc nhanh phân hệ & Master..."
-          aria-label="Lọc thanh điều hướng"
+    <div className={`vc-shell${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
+      <VinaRowDetailHost />
+      {mobileNavOpen ? (
+        <div
+          className="vc-mobile-backdrop mobile-nav-backdrop"
+          onClick={() => setMobileNavOpen(false)}
+          aria-hidden="true"
         />
-        {filteredGroups.map((grp) => {
-          const isOpen = hasSearch || Boolean(openGroups[grp.group]);
-          return (
-            <div key={grp.group}>
-              <button
-                type="button"
-                className="hcc-nav-group-btn"
-                aria-expanded={isOpen}
-                onClick={() => toggleGroup(grp.group)}
-              >
-                <span>{grp.group}</span>
-                <span>{isOpen ? '▾' : '▸'}</span>
-              </button>
-              {isOpen && grp.items.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  title={item.label}
-                  className={`vc-nav-item ${activeKey === item.key ? 'active' : ''}`}
-                  onClick={() => {
-                    setActiveKey(item.key);
-                    setMobileNavOpen(false);
-                  }}
-                >
-                  <span className="hcc-nav-icon">{item.icon}</span>
-                  <span className="hcc-nav-label">{item.label}</span>
-                </button>
-              ))}
+      ) : null}
+
+      <aside
+        className={`vc-sidebar${sidebarCollapsed ? ' collapsed' : ''}${mobileNavOpen ? ' mobile-open' : ''}`}
+        aria-label="Điều hướng MiniHCC"
+      >
+        <div className="vc-sidebar-header hcc-sidebar-head">
+          <div className="hcc-brand-block">
+            <div className="hcc-brand-mark" aria-hidden="true">HC</div>
+            <div className="hcc-brand-text">
+              <div className="hcc-brand-name">MiniHCC</div>
+              <div className="hcc-brand-sub">Chăm sóc Khách hàng &amp; Zalo</div>
             </div>
-          );
-        })}
-      </VinaMobileDrawer>
+          </div>
+          <button
+            type="button"
+            className="vc-sidebar-close hcc-sidebar-close"
+            onClick={() => setMobileNavOpen(false)}
+            aria-label="Đóng menu"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        <div className="hcc-nav-search-wrap">
+          <input
+            type="search"
+            className="hcc-nav-search"
+            value={navSearch}
+            onChange={(e) => setNavSearch(e.target.value)}
+            placeholder="Lọc nhanh phân hệ & Master..."
+            aria-label="Lọc thanh điều hướng"
+          />
+        </div>
+
+        <nav className="vc-sidebar-nav hcc-sidebar-nav">
+          {filteredGroups.map((grp) => {
+            const isOpen = hasSearch || Boolean(openGroups[grp.group]);
+            return (
+              <div key={grp.group} className="hcc-nav-group">
+                <button
+                  type="button"
+                  className="hcc-nav-group-btn"
+                  aria-expanded={isOpen}
+                  onClick={() => toggleGroup(grp.group)}
+                >
+                  <span className="hcc-nav-group-title">{grp.group}</span>
+                  <span className="hcc-nav-group-chev" aria-hidden="true">
+                    {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
+                  </span>
+                </button>
+                {isOpen ? (
+                  <div className="hcc-nav-group-items">
+                    {grp.items.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        title={item.label}
+                        className={`vc-nav-item hcc-nav-item${activeKey === item.key ? ' active' : ''}`}
+                        onClick={() => {
+                          setActiveKey(item.key);
+                          setMobileNavOpen(false);
+                        }}
+                      >
+                        <span className="hcc-nav-icon" aria-hidden="true">{item.icon}</span>
+                        <span className="hcc-nav-label">{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </nav>
+
+        <div className="hcc-sidebar-foot">
+          <a href={ssoPortalUrl} target="_blank" rel="noreferrer" className="hcc-sidebar-portal-link">
+            ← Cổng Ứng dụng VinaCore
+          </a>
+          <div className="hcc-sidebar-foot-meta">VinaCore .NET 10 + React 19</div>
+        </div>
+      </aside>
 
       <div className="vc-main-wrap">
         <header className="vc-topbar">
@@ -401,18 +486,18 @@ function AppInner() {
               aria-label="Mở menu"
               aria-expanded={mobileNavOpen}
             >
-              ☰
+              <MenuIcon />
             </button>
             <button
               type="button"
-              className="vc-btn hcc-desktop-toggle"
+              className="vc-sidebar-toggle-btn hcc-desktop-toggle"
               onClick={() => setSidebarCollapsed((c) => !c)}
-              title={sidebarCollapsed ? 'Mở menu trái' : 'Thu gọn menu trái'}
-              aria-label={sidebarCollapsed ? 'Mở menu trái' : 'Thu gọn menu trái'}
+              title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+              aria-label={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
             >
-              {sidebarCollapsed ? '☰' : '⇄'}
+              {sidebarCollapsed ? <PanelLeftOpenIcon /> : <PanelLeftCloseIcon />}
             </button>
-            <div className="hcc-brand-mark" aria-hidden="true">HC</div>
+            <VinaAppSwitcherButton />
             <div className="hcc-topbar-meta">
               <div className="vc-topbar-title">{activeMeta.label}</div>
               <div className="hcc-topbar-crumb">
@@ -421,30 +506,38 @@ function AppInner() {
             </div>
           </div>
 
-          <div className="vc-export-bar hcc-topbar-actions" role="toolbar" aria-label="Công cụ hệ thống">
+          <div className="vc-topbar-actions hcc-topbar-actions" role="toolbar" aria-label="Công cụ hệ thống">
             <button
               type="button"
-              className="vc-btn hcc-cmd-btn"
+              className="vc-tb-btn hcc-cmd-btn"
               onClick={() => {
                 setCmdQuery('');
                 setCmdOpen(true);
               }}
               title="Tìm nhanh phân hệ (Ctrl+K)"
             >
-              Tìm nhanh <span className="hcc-kbd">Ctrl+K</span>
+              <span>Tìm nhanh</span>
+              <span className="hcc-kbd">Ctrl+K</span>
             </button>
 
+            <VinaNotifBell />
             <VinaLanguageSwitcher />
             <button
               type="button"
-              className="vc-btn"
+              className="vc-tb-btn hcc-user-btn"
               onClick={() => setSessionModalOpen(true)}
               title="Thông tin phiên MiniSSO & Tổ chức"
             >
-              [{displayTenant}] {displayName}
+              <span className="hcc-user-label">[{displayTenant}] {displayName}</span>
             </button>
-            <button type="button" className="vc-btn" onClick={logout} title="Đăng xuất">
-              Đăng xuất
+            <button
+              type="button"
+              className="vc-tb-btn hcc-logout-btn"
+              onClick={logout}
+              title="Đăng xuất"
+            >
+              <LogOutIcon />
+              <span className="hcc-logout-label">Đăng xuất</span>
             </button>
           </div>
         </header>
