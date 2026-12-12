@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  VinaAppSwitcherButton,
   VinaCopilotDrawer,
   VinaI18nProvider,
   VinaLanguageSwitcher,
   VinaNotifBell,
   VinaPageExportProvider,
   VinaRowDetailHost,
+  VinaSkyTopbar,
   useVinaPageExportContext
 } from './vinacore-ui';
 import { MASTER_LIST } from './data/masterRegistry';
@@ -30,49 +30,6 @@ function parseDetailRoute(pathname) {
   return null;
 }
 
-const MenuIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <line x1="4" x2="20" y1="6" y2="6" />
-    <line x1="4" x2="20" y1="12" y2="12" />
-    <line x1="4" x2="20" y1="18" y2="18" />
-  </svg>
-);
-
-const PanelLeftCloseIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect width="18" height="18" x="3" y="3" rx="2" />
-    <path d="M9 3v18" />
-    <path d="m16 15-3-3 3-3" />
-  </svg>
-);
-
-const PanelLeftOpenIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect width="18" height="18" x="3" y="3" rx="2" />
-    <path d="M9 3v18" />
-    <path d="m14 9 3 3-3 3" />
-  </svg>
-);
-
-const ChevronDownIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="m6 9 6 6 6-6" />
-  </svg>
-);
-
-const ChevronRightIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="m9 18 6-6-6-6" />
-  </svg>
-);
-
-const CloseIcon = () => (
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M18 6 6 18" />
-    <path d="m6 6 12 12" />
-  </svg>
-);
-
 const LogOutIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -83,20 +40,17 @@ const LogOutIcon = () => (
 
 const NAV_GROUPS = [
   {
-    group: 'Dữ liệu xe & Danh mục',
+    id: 'core',
+    group: 'Tổng quan & Hồ sơ',
     items: [
       { key: 'dashboard', label: 'Tổng quan Điều hành HCC', icon: '📊' },
       { key: 'garage', label: 'Đồng bộ Xe VIN & Garage KH', icon: '🚘' },
-      { key: 'members', label: 'Đăng ký Hội viên (NĐ 13)', icon: '🪪' },
-      ...MASTER_LIST.map((m) => ({
-        key: `master:${m.key}`,
-        label: m.shortLabel,
-        icon: '🗂️'
-      }))
+      { key: 'members', label: 'Đăng ký Hội viên (NĐ 13)', icon: '🪪' }
     ]
   },
   {
-    group: 'Chăm sóc khách & Xưởng dịch vụ',
+    id: 'care',
+    group: 'Chăm sóc & Xưởng 3S',
     items: [
       { key: 'care72h', label: 'Hàng đợi Chăm sóc 72h sau DV', icon: '📞' },
       { key: 'vin-survey', label: 'Khảo sát Giao xe theo VIN (NPS)', icon: '🚗' },
@@ -106,7 +60,8 @@ const NAV_GROUPS = [
     ]
   },
   {
-    group: 'Khách bỏ hẹn & Khiếu nại',
+    id: 'support',
+    group: 'No-Show & Khiếu nại',
     items: [
       { key: 'noshows', label: 'Giải cứu Lịch hẹn No-Show', icon: '🚨' },
       { key: 'complaints', label: 'Xử lý Khiếu nại & Báo quá hạn', icon: '⚖️' },
@@ -115,14 +70,30 @@ const NAV_GROUPS = [
     ]
   },
   {
-    group: 'Zalo & Báo cáo đại lý',
+    id: 'zalo',
+    group: 'Zalo & Báo cáo',
     items: [
       { key: 'zalo-campaigns', label: 'Chiến dịch Zalo ZNS & MiniApp', icon: '💬' },
       { key: 'zalo-templates', label: 'Mẫu tin Zalo ZNS', icon: '🧩' },
       { key: 'reports', label: 'Bảng xếp hạng ĐL & Báo cáo CSAT', icon: '📈' }
     ]
+  },
+  {
+    id: 'masters',
+    group: 'Danh mục hệ thống',
+    items: MASTER_LIST.map((m) => ({
+      key: `master:${m.key}`,
+      label: m.shortLabel,
+      icon: '🗂️'
+    }))
   }
 ];
+
+const TOP_NAV_GROUPS = NAV_GROUPS.map((g) => ({
+  id: g.id,
+  label: g.group,
+  items: g.items.map((it) => ({ id: it.key, label: it.label }))
+}));
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, group: g.group })));
 
@@ -142,10 +113,6 @@ const DEFAULT_SESSION = {
 function AppInner() {
   const [activeKey, setActiveKey] = useState('dashboard');
   const [detailRoute, setDetailRoute] = useState(() => parseDetailRoute(window.location.pathname));
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [openGroups, setOpenGroups] = useState({});
-  const [navSearch, setNavSearch] = useState('');
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
 
@@ -219,7 +186,6 @@ function AppInner() {
       } else if (e.key === 'Escape') {
         setCmdOpen(false);
         setSessionModalOpen(false);
-        setMobileNavOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -286,21 +252,12 @@ function AppInner() {
     setDetailRoute({ kind: 'vehicle', id: String(vin) });
   }, []);
 
-  const filteredGroups = useMemo(() => {
-    const q = navSearch.trim().toLowerCase();
-    if (!q) return NAV_GROUPS;
-    return NAV_GROUPS.map((g) => ({
-      ...g,
-      items: g.items.filter((it) => it.label.toLowerCase().includes(q) || it.key.toLowerCase().includes(q))
-    })).filter((g) => g.items.length > 0);
-  }, [navSearch]);
-
   const activeMeta = useMemo(() => {
     if (detailRoute?.kind === 'complaint') {
-      return { key: 'complaints', label: `Chi tiết Khiếu nại ${detailRoute.id}`, group: 'Khách bỏ hẹn & Khiếu nại' };
+      return { key: 'complaints', label: `Chi tiết Khiếu nại ${detailRoute.id}`, group: 'No-Show & Khiếu nại' };
     }
     if (detailRoute?.kind === 'vehicle') {
-      return { key: 'garage', label: `Hồ sơ Xe 360° · ${detailRoute.id}`, group: 'Dữ liệu xe & Danh mục' };
+      return { key: 'garage', label: `Hồ sơ Xe 360° · ${detailRoute.id}`, group: 'Tổng quan & Hồ sơ' };
     }
     return ALL_NAV_ITEMS.find((i) => i.key === activeKey) || ALL_NAV_ITEMS[0];
   }, [activeKey, detailRoute]);
@@ -308,10 +265,6 @@ function AppInner() {
   useEffect(() => {
     setExportConfig(null);
   }, [activeKey, detailRoute, setExportConfig]);
-
-  const toggleGroup = (grpName) => {
-    setOpenGroups((prev) => ({ ...prev, [grpName]: !prev[grpName] }));
-  };
 
   const handleTopbarExport = async (kind) => {
     if (exportBusy) return;
@@ -477,132 +430,27 @@ function AppInner() {
     );
   }
 
-  const hasSearch = Boolean(navSearch.trim());
   const showPageExport = Boolean(exportConfig?.onExportExcel || exportConfig?.onExportPdf);
+  const effectiveActiveKey = detailRoute?.kind === 'complaint'
+    ? 'complaints'
+    : detailRoute?.kind === 'vehicle'
+      ? 'garage'
+      : activeKey;
 
   return (
-    <div className={`vc-shell${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
+    <div className="vsky-shell">
       <VinaRowDetailHost />
-      {mobileNavOpen ? (
-        <div
-          className="vc-mobile-backdrop mobile-nav-backdrop"
-          onClick={() => setMobileNavOpen(false)}
-          aria-hidden="true"
-        />
-      ) : null}
-
-      <aside
-        className={`vc-sidebar${sidebarCollapsed ? ' collapsed' : ''}${mobileNavOpen ? ' mobile-open' : ''}`}
-        aria-label="Điều hướng MiniHCC"
-      >
-        <div className="vc-sidebar-header hcc-sidebar-head">
-          <div className="hcc-brand-block">
-            <div className="hcc-brand-mark" aria-hidden="true">HC</div>
-            <div className="hcc-brand-text">
-              <div className="hcc-brand-name">MiniHCC</div>
-              <div className="hcc-brand-sub">Chăm sóc Khách hàng &amp; Zalo</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="vc-sidebar-close hcc-sidebar-close"
-            onClick={() => setMobileNavOpen(false)}
-            aria-label="Đóng menu"
-          >
-            <CloseIcon />
-          </button>
-        </div>
-
-        <div className="hcc-nav-search-wrap">
-          <input
-            type="search"
-            className="hcc-nav-search"
-            value={navSearch}
-            onChange={(e) => setNavSearch(e.target.value)}
-            placeholder="Lọc nhanh phân hệ & Master..."
-            aria-label="Lọc thanh điều hướng"
-          />
-        </div>
-
-        <nav className="vc-sidebar-nav hcc-sidebar-nav">
-          {filteredGroups.map((grp) => {
-            const isOpen = hasSearch || Boolean(openGroups[grp.group]);
-            return (
-              <div key={grp.group} className="hcc-nav-group">
-                <button
-                  type="button"
-                  className="hcc-nav-group-btn"
-                  aria-expanded={isOpen}
-                  onClick={() => toggleGroup(grp.group)}
-                >
-                  <span className="hcc-nav-group-title">{grp.group}</span>
-                  <span className="hcc-nav-group-chev" aria-hidden="true">
-                    {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
-                  </span>
-                </button>
-                {isOpen ? (
-                  <div className="hcc-nav-group-items">
-                    {grp.items.map((item) => (
-                      <button
-                        key={item.key}
-                        type="button"
-                        title={item.label}
-                        className={`vc-nav-item hcc-nav-item${activeKey === item.key ? ' active' : ''}`}
-                        onClick={() => {
-                          navigateSection(item.key);
-                          setMobileNavOpen(false);
-                        }}
-                      >
-                        <span className="hcc-nav-icon" aria-hidden="true">{item.icon}</span>
-                        <span className="hcc-nav-label">{item.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </nav>
-
-        <div className="hcc-sidebar-foot">
-          <a href={ssoPortalUrl} target="_blank" rel="noreferrer" className="hcc-sidebar-portal-link">
-            ← Cổng Ứng dụng VinaCore
-          </a>
-          <div className="hcc-sidebar-foot-meta">VinaCore .NET 10 + React 19</div>
-        </div>
-      </aside>
-
-      <div className="vc-main-wrap">
-        <header className="vc-topbar">
-          <div className="vc-topbar-left">
-            <button
-              type="button"
-              className="vc-hamburger-btn"
-              onClick={() => setMobileNavOpen((prev) => !prev)}
-              aria-label="Mở menu"
-              aria-expanded={mobileNavOpen}
-            >
-              <MenuIcon />
-            </button>
-            <button
-              type="button"
-              className="vc-sidebar-toggle-btn hcc-desktop-toggle"
-              onClick={() => setSidebarCollapsed((c) => !c)}
-              title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-              aria-label={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-            >
-              {sidebarCollapsed ? <PanelLeftOpenIcon /> : <PanelLeftCloseIcon />}
-            </button>
-            <VinaAppSwitcherButton />
-            <div className="hcc-topbar-meta">
-              <div className="vc-topbar-title">{activeMeta.label}</div>
-              <div className="hcc-topbar-crumb">
-                MiniHCC · {activeMeta.group}
-              </div>
-            </div>
-          </div>
-
-          <div className="vc-topbar-actions hcc-topbar-actions" role="toolbar" aria-label="Công cụ hệ thống">
+      <VinaSkyTopbar
+        brandName="MiniHCC"
+        brandSub="CSKH & Zalo"
+        brandMark="HC"
+        showAppSwitcher={true}
+        groups={TOP_NAV_GROUPS}
+        activeKey={effectiveActiveKey}
+        onNavigate={(item) => navigateSection(item.id)}
+        onBrandClick={() => navigateSection('dashboard')}
+        rightSlot={
+          <>
             <button
               type="button"
               className="vc-tb-btn hcc-cmd-btn"
@@ -635,40 +483,40 @@ function AppInner() {
               <LogOutIcon />
               <span className="hcc-logout-label">Đăng xuất</span>
             </button>
-          </div>
-        </header>
+          </>
+        }
+      />
 
-        <main className="vc-main-content">
-          {showPageExport ? (
-            <div className="hcc-page-subbar" role="toolbar" aria-label="Xuất dữ liệu màn hình hiện tại">
-              <span className="hcc-subbar-label">{exportConfig?.title || activeMeta.label}</span>
-              <div className="hcc-subbar-actions">
-                {exportConfig?.onExportExcel ? (
-                  <button
-                    type="button"
-                    className="vc-btn vc-btn-excel"
-                    disabled={Boolean(exportBusy)}
-                    onClick={() => handleTopbarExport('xlsx')}
-                  >
-                    {exportBusy === 'xlsx' ? 'Đang xuất Excel...' : 'Xuất Excel (.xlsx)'}
-                  </button>
-                ) : null}
-                {exportConfig?.onExportPdf ? (
-                  <button
-                    type="button"
-                    className="vc-btn vc-btn-pdf"
-                    disabled={Boolean(exportBusy)}
-                    onClick={() => handleTopbarExport('pdf')}
-                  >
-                    {exportBusy === 'pdf' ? 'Đang tạo PDF...' : 'In / Tải PDF'}
-                  </button>
-                ) : null}
-              </div>
+      <main className="vsky-main">
+        {showPageExport ? (
+          <div className="hcc-page-subbar" role="toolbar" aria-label="Xuất dữ liệu màn hình hiện tại">
+            <span className="hcc-subbar-label">{exportConfig?.title || activeMeta.label}</span>
+            <div className="hcc-subbar-actions">
+              {exportConfig?.onExportExcel ? (
+                <button
+                  type="button"
+                  className="vc-btn vc-btn-excel"
+                  disabled={Boolean(exportBusy)}
+                  onClick={() => handleTopbarExport('xlsx')}
+                >
+                  {exportBusy === 'xlsx' ? 'Đang xuất Excel...' : 'Xuất Excel (.xlsx)'}
+                </button>
+              ) : null}
+              {exportConfig?.onExportPdf ? (
+                <button
+                  type="button"
+                  className="vc-btn vc-btn-pdf"
+                  disabled={Boolean(exportBusy)}
+                  onClick={() => handleTopbarExport('pdf')}
+                >
+                  {exportBusy === 'pdf' ? 'Đang tạo PDF...' : 'In / Tải PDF'}
+                </button>
+              ) : null}
             </div>
-          ) : null}
-          {renderPage()}
-        </main>
-      </div>
+          </div>
+        ) : null}
+        {renderPage()}
+      </main>
 
       {authModalOpen ? (
         <AuthModal

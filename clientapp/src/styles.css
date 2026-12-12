@@ -583,15 +583,11 @@ body {
     max-width: 100%;
     flex-wrap: wrap;
   }
-  .hcc-topbar-actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
   .hcc-cmd-btn {
     display: none;
   }
   .hcc-user-btn {
-    max-width: 165px;
+    max-width: 132px;
   }
   .hcc-logout-label {
     display: none;
