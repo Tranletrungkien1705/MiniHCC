@@ -19,6 +19,16 @@ import WorkshopOpsPage from './pages/WorkshopOpsPage';
 import ComplaintsAndCallPage from './pages/ComplaintsAndCallPage';
 import ZaloAndLoyaltyPage from './pages/ZaloAndLoyaltyPage';
 import MasterHubPage from './pages/MasterHubPage';
+import { HccComplaintDetailPage, HccVehicleDetailPage } from './pages/HccDetailPages';
+
+function parseDetailRoute(pathname) {
+  const path = String(pathname || '/').replace(/\/+$/, '') || '/';
+  const compMatch = /^\/complaints\/([^/]+)$/i.exec(path);
+  if (compMatch) return { kind: 'complaint', id: decodeURIComponent(compMatch[1]) };
+  const vehMatch = /^\/vehicles\/([^/]+)$/i.exec(path);
+  if (vehMatch) return { kind: 'vehicle', id: decodeURIComponent(vehMatch[1]) };
+  return null;
+}
 
 const MenuIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -131,6 +141,7 @@ const DEFAULT_SESSION = {
 
 function AppInner() {
   const [activeKey, setActiveKey] = useState('dashboard');
+  const [detailRoute, setDetailRoute] = useState(() => parseDetailRoute(window.location.pathname));
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState({});
@@ -243,6 +254,38 @@ function AppInner() {
     notify('Đã đăng xuất về chế độ Khách truy cập.');
   };
 
+  useEffect(() => {
+    const onPop = () => {
+      setDetailRoute(parseDetailRoute(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const navigateSection = useCallback((nextKey) => {
+    setActiveKey(nextKey);
+    setDetailRoute(null);
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
+  }, []);
+
+  const openComplaintDetail = useCallback((id) => {
+    if (!id) return;
+    const url = `/complaints/${encodeURIComponent(id)}`;
+    window.history.pushState({}, '', url);
+    setActiveKey('complaints');
+    setDetailRoute({ kind: 'complaint', id: String(id) });
+  }, []);
+
+  const openVehicleDetail = useCallback((vin) => {
+    if (!vin) return;
+    const url = `/vehicles/${encodeURIComponent(vin)}`;
+    window.history.pushState({}, '', url);
+    setActiveKey('garage');
+    setDetailRoute({ kind: 'vehicle', id: String(vin) });
+  }, []);
+
   const filteredGroups = useMemo(() => {
     const q = navSearch.trim().toLowerCase();
     if (!q) return NAV_GROUPS;
@@ -253,12 +296,18 @@ function AppInner() {
   }, [navSearch]);
 
   const activeMeta = useMemo(() => {
+    if (detailRoute?.kind === 'complaint') {
+      return { key: 'complaints', label: `Chi tiết Khiếu nại ${detailRoute.id}`, group: 'Khách bỏ hẹn & Khiếu nại' };
+    }
+    if (detailRoute?.kind === 'vehicle') {
+      return { key: 'garage', label: `Hồ sơ Xe 360° · ${detailRoute.id}`, group: 'Dữ liệu xe & Danh mục' };
+    }
     return ALL_NAV_ITEMS.find((i) => i.key === activeKey) || ALL_NAV_ITEMS[0];
-  }, [activeKey]);
+  }, [activeKey, detailRoute]);
 
   useEffect(() => {
     setExportConfig(null);
-  }, [activeKey, setExportConfig]);
+  }, [activeKey, detailRoute, setExportConfig]);
 
   const toggleGroup = (grpName) => {
     setOpenGroups((prev) => ({ ...prev, [grpName]: !prev[grpName] }));
@@ -324,14 +373,34 @@ function AppInner() {
   }, [session.checked, isAuthenticated, ssoError, startSsoLogin]);
 
   const renderPage = () => {
+    if (detailRoute?.kind === 'complaint') {
+      return (
+        <HccComplaintDetailPage
+          complaintId={detailRoute.id}
+          onBack={(section) => navigateSection(section || 'complaints')}
+          onOpenVehicle={openVehicleDetail}
+          onNotify={notify}
+        />
+      );
+    }
+    if (detailRoute?.kind === 'vehicle') {
+      return (
+        <HccVehicleDetailPage
+          vin={detailRoute.id}
+          onBack={(section) => navigateSection(section || 'garage')}
+          onOpenComplaint={openComplaintDetail}
+          onNotify={notify}
+        />
+      );
+    }
     if (activeKey === 'dashboard') {
-      return <DashboardPage onNavigate={setActiveKey} refreshKey={refreshKey} onNotify={notify} />;
+      return <DashboardPage onNavigate={navigateSection} refreshKey={refreshKey} onNotify={notify} />;
     }
     if (activeKey === 'care72h' || activeKey === 'vin-survey' || activeKey === 'reports') {
       return (
         <Care72hAndSurveyPage
           initialTab={activeKey}
-          onTabChange={setActiveKey}
+          onTabChange={navigateSection}
           refreshKey={refreshKey}
           onNotify={notify}
         />
@@ -341,7 +410,8 @@ function AppInner() {
       return (
         <WorkshopOpsPage
           initialTab={activeKey}
-          onTabChange={setActiveKey}
+          onTabChange={navigateSection}
+          onOpenVehicle={openVehicleDetail}
           refreshKey={refreshKey}
           onNotify={notify}
         />
@@ -351,7 +421,9 @@ function AppInner() {
       return (
         <ComplaintsAndCallPage
           initialTab={activeKey}
-          onTabChange={setActiveKey}
+          onTabChange={navigateSection}
+          onOpenComplaint={openComplaintDetail}
+          onOpenVehicle={openVehicleDetail}
           refreshKey={refreshKey}
           onNotify={notify}
         />
@@ -361,7 +433,8 @@ function AppInner() {
       return (
         <ZaloAndLoyaltyPage
           initialTab={activeKey}
-          onTabChange={setActiveKey}
+          onTabChange={navigateSection}
+          onOpenVehicle={openVehicleDetail}
           refreshKey={refreshKey}
           onNotify={notify}
         />
@@ -370,7 +443,7 @@ function AppInner() {
     if (activeKey.startsWith('master:')) {
       return <MasterHubPage entityKey={activeKey.slice(7)} refreshKey={refreshKey} onNotify={notify} />;
     }
-    return <DashboardPage onNavigate={setActiveKey} refreshKey={refreshKey} onNotify={notify} />;
+    return <DashboardPage onNavigate={navigateSection} refreshKey={refreshKey} onNotify={notify} />;
   };
 
   if (!session.checked || (!isAuthenticated && (!ssoError || ssoRetrying))) {
@@ -476,7 +549,7 @@ function AppInner() {
                         title={item.label}
                         className={`vc-nav-item hcc-nav-item${activeKey === item.key ? ' active' : ''}`}
                         onClick={() => {
-                          setActiveKey(item.key);
+                          navigateSection(item.key);
                           setMobileNavOpen(false);
                         }}
                       >
@@ -679,7 +752,7 @@ function AppInner() {
                 type="button"
                 className="hcc-cmd-item"
                 onClick={() => {
-                  setActiveKey(it.key);
+                  navigateSection(it.key);
                   setCmdOpen(false);
                 }}
               >

@@ -35,7 +35,7 @@ const EXPORT_META = {
   }
 };
 
-export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKey, onNotify, onTabChange }) {
+export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKey, onNotify, onTabChange, onOpenVehicle }) {
   const [tab, setTab] = useState(initialTab);
   const [appointments, setAppointments] = useState([]);
   const [noShows, setNoShows] = useState([]);
@@ -210,92 +210,103 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
       </div>
 
       {tab === 'appointments' ? (
-        <VinaDataGrid
-          rows={appointments}
-          rowKey={(r) => r.appointmentCodeSys}
-          toolbarExtra={
-            <button type="button" className="vc-btn vc-btn-primary" onClick={() => setNewAptOpen(true)}>
-              + Đặt lịch hẹn mới
-            </button>
-          }
-          columns={[
-            { key: 'appointmentCodeSys', header: 'Mã Hẹn', nowrap: true },
-            { key: 'dealerName', header: 'Đại lý' },
-            { key: 'appointmentTypeName', header: 'Loại hẹn' },
-            { key: 'customerName', header: 'Khách hàng' },
-            { key: 'customerPhone', header: 'SĐT', nowrap: true },
-            { key: 'plateNo', header: 'Biển số', nowrap: true },
-            { key: 'modelName', header: 'Dòng xe' },
-            {
-              key: 'appointmentStatus',
-              header: 'Trạng thái',
-              nowrap: true,
-              render: (v) => {
-                const cfg = APT_STATUS[v] || { text: v, cls: 'hcc-badge-muted' };
-                return <span className={`hcc-badge ${cfg.cls}`}>{cfg.text}</span>;
-              }
-            },
-            {
-              key: 'actions',
-              header: 'Điều chuyển',
-              nowrap: true,
-              render: (_, row) => (
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  {row.appointmentStatus !== 'F' ? (
-                    <button type="button" className="vc-btn" onClick={() => changeAptStatus(row, 'F')}>Hoàn tất</button>
-                  ) : null}
-                  {row.appointmentStatus !== 'N' && row.appointmentStatus !== 'F' ? (
-                    <button type="button" className="vc-btn" onClick={() => changeAptStatus(row, 'N')}>Báo No-Show</button>
-                  ) : null}
-                </div>
-              )
+        <div data-no-row-detail="true">
+          <VinaDataGrid
+            rows={appointments}
+            rowKey={(r) => r.appointmentCodeSys}
+            onRowClick={(row) => onOpenVehicle?.(row.vin || row.plateNo)}
+            toolbarExtra={
+              <button type="button" className="vc-btn vc-btn-primary" onClick={() => setNewAptOpen(true)}>
+                + Đặt lịch hẹn mới
+              </button>
             }
-          ]}
-        />
+            columns={[
+              { key: 'appointmentCodeSys', header: 'Mã Hẹn', nowrap: true },
+              { key: 'dealerName', header: 'Đại lý' },
+              { key: 'appointmentTypeName', header: 'Loại hẹn' },
+              { key: 'customerName', header: 'Khách hàng' },
+              { key: 'customerPhone', header: 'SĐT', nowrap: true },
+              { key: 'plateNo', header: 'Biển số', nowrap: true },
+              { key: 'modelName', header: 'Dòng xe' },
+              {
+                key: 'appointmentStatus',
+                header: 'Trạng thái',
+                nowrap: true,
+                render: (v) => {
+                  const cfg = APT_STATUS[v] || { text: v, cls: 'hcc-badge-muted' };
+                  return <span className={`hcc-badge ${cfg.cls}`}>{cfg.text}</span>;
+                }
+              },
+              {
+                key: 'actions',
+                header: 'Điều chuyển',
+                nowrap: true,
+                render: (_, row) => (
+                  <div style={{ display: 'flex', gap: '6px' }} onClick={(e) => e.stopPropagation()}>
+                    <button type="button" className="vc-btn" onClick={() => onOpenVehicle?.(row.vin || row.plateNo)}>Xe 360°</button>
+                    {row.appointmentStatus !== 'F' ? (
+                      <button type="button" className="vc-btn" onClick={() => changeAptStatus(row, 'F')}>Hoàn tất</button>
+                    ) : null}
+                    {row.appointmentStatus !== 'N' && row.appointmentStatus !== 'F' ? (
+                      <button type="button" className="vc-btn" onClick={() => changeAptStatus(row, 'N')}>Báo No-Show</button>
+                    ) : null}
+                  </div>
+                )
+              }
+            ]}
+          />
+        </div>
       ) : null}
 
       {tab === 'noshows' ? (
-        <VinaDataGrid
-          rows={noShows}
-          rowKey={(r) => r.noShowCodeSys}
-          columns={[
-            { key: 'noShowCodeSys', header: 'Mã No-Show', nowrap: true },
-            { key: 'dealerName', header: 'Đại lý' },
-            { key: 'customerName', header: 'Khách hàng' },
-            { key: 'customerPhone', header: 'SĐT', nowrap: true },
-            { key: 'plateNo', header: 'Biển số', nowrap: true },
-            { key: 'modelName', header: 'Dòng xe' },
-            { key: 'qtyNoShow', header: 'Số lần', numeric: true },
-            {
-              key: 'noShowStatus',
-              header: 'Trạng thái',
-              nowrap: true,
-              render: (v) => (
-                <span className={`hcc-badge ${v === 'F' || v === 'B' ? 'hcc-badge-ok' : 'hcc-badge-danger'}`}>
-                  {v === 'F' ? 'Đã quay lại xưởng' : v === 'B' ? 'Đã đặt lại lịch' : v === 'C' ? 'Đã liên hệ' : 'Chờ giải cứu'}
-                </span>
-              )
-            },
-            { key: 'rebookedAppointmentCode', header: 'Mã lịch mới', nowrap: true, render: (v) => v || '—' },
-            {
-              key: 'actions',
-              header: 'Thao tác',
-              nowrap: true,
-              render: (_, row) => (
-                <button type="button" className="vc-btn vc-btn-primary" onClick={() => setRescueTarget(row)}>
-                  Giải cứu &amp; Đặt lại
-                </button>
-              )
-            }
-          ]}
-        />
+        <div data-no-row-detail="true">
+          <VinaDataGrid
+            rows={noShows}
+            rowKey={(r) => r.noShowCodeSys}
+            onRowClick={(row) => onOpenVehicle?.(row.vin || row.plateNo)}
+            columns={[
+              { key: 'noShowCodeSys', header: 'Mã No-Show', nowrap: true },
+              { key: 'dealerName', header: 'Đại lý' },
+              { key: 'customerName', header: 'Khách hàng' },
+              { key: 'customerPhone', header: 'SĐT', nowrap: true },
+              { key: 'plateNo', header: 'Biển số', nowrap: true },
+              { key: 'modelName', header: 'Dòng xe' },
+              { key: 'qtyNoShow', header: 'Số lần', numeric: true },
+              {
+                key: 'noShowStatus',
+                header: 'Trạng thái',
+                nowrap: true,
+                render: (v) => (
+                  <span className={`hcc-badge ${v === 'F' || v === 'B' ? 'hcc-badge-ok' : 'hcc-badge-danger'}`}>
+                    {v === 'F' ? 'Đã quay lại xưởng' : v === 'B' ? 'Đã đặt lại lịch' : v === 'C' ? 'Đã liên hệ' : 'Chờ giải cứu'}
+                  </span>
+                )
+              },
+              { key: 'rebookedAppointmentCode', header: 'Mã lịch mới', nowrap: true, render: (v) => v || '—' },
+              {
+                key: 'actions',
+                header: 'Thao tác',
+                nowrap: true,
+                render: (_, row) => (
+                  <div style={{ display: 'flex', gap: '6px' }} onClick={(e) => e.stopPropagation()}>
+                    <button type="button" className="vc-btn" onClick={() => onOpenVehicle?.(row.vin || row.plateNo)}>Xe 360°</button>
+                    <button type="button" className="vc-btn vc-btn-primary" onClick={() => setRescueTarget(row)}>
+                      Giải cứu &amp; Đặt lại
+                    </button>
+                  </div>
+                )
+              }
+            ]}
+          />
+        </div>
       ) : null}
 
       {tab === 'reminders' ? (
-        <div style={{ display: 'grid', gap: '16px' }}>
+        <div style={{ display: 'grid', gap: '16px' }} data-no-row-detail="true">
           <VinaDataGrid
             rows={reminders}
             rowKey={(r) => r.cusReminderCodeSys}
+            onRowClick={(row) => onOpenVehicle?.(row.vin || row.plateNo)}
             columns={[
               { key: 'cusReminderCodeSys', header: 'Mã Nhắc', nowrap: true },
               { key: 'cusReminderType', header: 'Loại nhắc' },
@@ -310,9 +321,12 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
                 header: 'Zalo ZNS',
                 nowrap: true,
                 render: (_, row) => (
-                  <button type="button" className="vc-btn" onClick={() => sendReminderZalo(row)}>
-                    Gửi ZNS nhắc
-                  </button>
+                  <div style={{ display: 'flex', gap: '6px' }} onClick={(e) => e.stopPropagation()}>
+                    <button type="button" className="vc-btn" onClick={() => onOpenVehicle?.(row.vin || row.plateNo)}>Xe 360°</button>
+                    <button type="button" className="vc-btn" onClick={() => sendReminderZalo(row)}>
+                      Gửi ZNS nhắc
+                    </button>
+                  </div>
                 )
               }
             ]}
@@ -325,6 +339,7 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
             <VinaDataGrid
               rows={careCars}
               rowKey={(r) => r.careCarCodeSys}
+              onRowClick={(row) => onOpenVehicle?.(row.vin || row.plateNo)}
               columns={[
                 { key: 'careCarCodeSys', header: 'Mã CareCar', nowrap: true },
                 { key: 'newsletterType', header: 'Bản tin / Chiến dịch' },
@@ -340,40 +355,46 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
       ) : null}
 
       {tab === 'ro-history' ? (
-        <VinaDataGrid
-          rows={roList}
-          rowKey={(r) => r.roNo}
-          columns={[
-            { key: 'roNo', header: 'Số RO', nowrap: true },
-            { key: 'dealerName', header: 'Đại lý' },
-            { key: 'customerName', header: 'Khách hàng' },
-            { key: 'plateNo', header: 'Biển số', nowrap: true },
-            { key: 'modelName', header: 'Dòng xe' },
-            { key: 'serviceAdvisor', header: 'CVDV' },
-            { key: 'totalAmount', header: 'Tổng dự toán', numeric: true, render: (v) => `${Number(v || 0).toLocaleString('vi-VN')} đ` },
-            { key: 'stageStatus', header: 'Công đoạn hiện tại', nowrap: true },
-            {
-              key: 'actions',
-              header: 'Chuyển công đoạn',
-              nowrap: true,
-              render: (_, row) => (
-                <select
-                  className="vc-select"
-                  value={row.stageStatus}
-                  onChange={(e) => advanceRoStage(row, e.target.value)}
-                  aria-label={`Đổi công đoạn ${row.roNo}`}
-                >
-                  <option value="TiepNhan">Tiếp nhận</option>
-                  <option value="DangSuaChua">Đang sửa chữa</option>
-                  <option value="ChoPhuTung">Chờ phụ tùng</option>
-                  <option value="KiemTraCL">Kiểm tra CL</option>
-                  <option value="SanSangGiao">Sẵn sàng giao</option>
-                  <option value="DaGiaoXe">Đã giao xe</option>
-                </select>
-              )
-            }
-          ]}
-        />
+        <div data-no-row-detail="true">
+          <VinaDataGrid
+            rows={roList}
+            rowKey={(r) => r.roNo}
+            onRowClick={(row) => onOpenVehicle?.(row.vin || row.plateNo)}
+            columns={[
+              { key: 'roNo', header: 'Số RO', nowrap: true },
+              { key: 'dealerName', header: 'Đại lý' },
+              { key: 'customerName', header: 'Khách hàng' },
+              { key: 'plateNo', header: 'Biển số', nowrap: true },
+              { key: 'modelName', header: 'Dòng xe' },
+              { key: 'serviceAdvisor', header: 'CVDV' },
+              { key: 'totalAmount', header: 'Tổng dự toán', numeric: true, render: (v) => `${Number(v || 0).toLocaleString('vi-VN')} đ` },
+              { key: 'stageStatus', header: 'Công đoạn hiện tại', nowrap: true },
+              {
+                key: 'actions',
+                header: 'Chuyển công đoạn',
+                nowrap: true,
+                render: (_, row) => (
+                  <div style={{ display: 'flex', gap: '6px' }} onClick={(e) => e.stopPropagation()}>
+                    <button type="button" className="vc-btn" onClick={() => onOpenVehicle?.(row.vin || row.plateNo)}>Xe 360°</button>
+                    <select
+                      className="vc-select"
+                      value={row.stageStatus}
+                      onChange={(e) => advanceRoStage(row, e.target.value)}
+                      aria-label={`Đổi công đoạn ${row.roNo}`}
+                    >
+                      <option value="TiepNhan">Tiếp nhận</option>
+                      <option value="DangSuaChua">Đang sửa chữa</option>
+                      <option value="ChoPhuTung">Chờ phụ tùng</option>
+                      <option value="KiemTraCL">Kiểm tra CL</option>
+                      <option value="SanSangGiao">Sẵn sàng giao</option>
+                      <option value="DaGiaoXe">Đã giao xe</option>
+                    </select>
+                  </div>
+                )
+              }
+            ]}
+          />
+        </div>
       ) : null}
 
       {newAptOpen ? (

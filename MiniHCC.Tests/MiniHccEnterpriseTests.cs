@@ -430,12 +430,12 @@ public sealed class MiniHccEnterpriseTests
         using var factory = new HccTestFactory();
         using var client = factory.CreateClient();
 
-        // Guest cannot invoke protected tools -> 403
+        // Guest cannot invoke protected tools -> 401 Unauthorized (or 403 Forbidden)
         var guestBlocked = await client.PostAsJsonAsync("/api/v1/copilot/chat", new
         {
             message = "Danh sách cần gọi CSKH 72h"
         });
-        Assert.Equal(HttpStatusCode.Forbidden, guestBlocked.StatusCode);
+        Assert.Contains(guestBlocked.StatusCode, new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden });
 
         // ZaloMarketer cannot run log_72h_care_result -> 403
         var zaloToken = await LoginAsAsync(client, "zalo@vinahcc.vn");

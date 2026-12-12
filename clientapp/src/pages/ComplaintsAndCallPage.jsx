@@ -29,7 +29,7 @@ const EXPORT_META = {
   }
 };
 
-export default function ComplaintsAndCallPage({ initialTab = 'complaints', refreshKey, onNotify, onTabChange }) {
+export default function ComplaintsAndCallPage({ initialTab = 'complaints', refreshKey, onNotify, onTabChange, onOpenComplaint, onOpenVehicle }) {
   const [tab, setTab] = useState(initialTab);
   const [complaints, setComplaints] = useState([]);
   const [tickets, setTickets] = useState([]);
@@ -163,49 +163,73 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
       </div>
 
       {tab === 'complaints' ? (
-        <VinaDataGrid
-          rows={complaints}
-          rowKey={(r) => r.complaintCodeSys}
-          toolbarExtra={
-            <button type="button" className="vc-btn vc-btn-primary" onClick={() => setNewCompOpen(true)}>
-              + Mở Khiếu nại mới
-            </button>
-          }
-          columns={[
-            { key: 'complaintCode', header: 'Mã Khiếu nại', nowrap: true },
-            { key: 'ticketID', header: 'eTicket', nowrap: true },
-            { key: 'dealerCode', header: 'Đại lý', nowrap: true },
-            { key: 'customerName', header: 'Khách hàng' },
-            { key: 'customerPhone', header: 'SĐT', nowrap: true },
-            { key: 'plateNo', header: 'Biển số', nowrap: true },
-            { key: 'complaintTagName', header: 'Phân loại' },
-            { key: 'complaintLevelName', header: 'Cấp độ', nowrap: true },
-            {
-              key: 'complaintStatus',
-              header: 'Trạng thái',
-              nowrap: true,
-              render: (v) => {
-                const cfg = COMP_STATUS[v] || { text: v, cls: 'hcc-badge-muted' };
-                return <span className={`hcc-badge ${cfg.cls}`}>{cfg.text}</span>;
-              }
-            },
-            {
-              key: 'actions',
-              header: 'Xử lý SLA',
-              nowrap: true,
-              render: (_, row) => (
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  {row.complaintStatus === 'P' ? (
-                    <button type="button" className="vc-btn" onClick={() => updateCompStatus(row, 'A1')}>Nhận xử lý</button>
-                  ) : null}
-                  {row.complaintStatus !== 'F' && row.complaintStatus !== 'C' ? (
-                    <button type="button" className="vc-btn vc-btn-primary" onClick={() => updateCompStatus(row, 'F')}>Hoàn tất</button>
-                  ) : null}
-                </div>
-              )
+        <div data-no-row-detail="true">
+          <VinaDataGrid
+            rows={complaints}
+            rowKey={(r) => r.complaintCodeSys}
+            onRowClick={(row) => onOpenComplaint?.(row.complaintCodeSys)}
+            toolbarExtra={
+              <button type="button" className="vc-btn vc-btn-primary" onClick={() => setNewCompOpen(true)}>
+                + Mở Khiếu nại mới
+              </button>
             }
-          ]}
-        />
+            columns={[
+              { key: 'complaintCode', header: 'Mã Khiếu nại', nowrap: true },
+              { key: 'ticketID', header: 'eTicket', nowrap: true },
+              { key: 'dealerCode', header: 'Đại lý', nowrap: true },
+              { key: 'customerName', header: 'Khách hàng' },
+              { key: 'customerPhone', header: 'SĐT', nowrap: true },
+              {
+                key: 'plateNo',
+                header: 'Biển số',
+                nowrap: true,
+                render: (v, row) =>
+                  row.vin || v ? (
+                    <button
+                      type="button"
+                      className="vc-btn"
+                      style={{ padding: '2px 8px', fontSize: '12px' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenVehicle?.(row.vin || v);
+                      }}
+                    >
+                      {v || row.vin}
+                    </button>
+                  ) : (
+                    '—'
+                  )
+              },
+              { key: 'complaintTagName', header: 'Phân loại' },
+              { key: 'complaintLevelName', header: 'Cấp độ', nowrap: true },
+              {
+                key: 'complaintStatus',
+                header: 'Trạng thái',
+                nowrap: true,
+                render: (v) => {
+                  const cfg = COMP_STATUS[v] || { text: v, cls: 'hcc-badge-muted' };
+                  return <span className={`hcc-badge ${cfg.cls}`}>{cfg.text}</span>;
+                }
+              },
+              {
+                key: 'actions',
+                header: 'Xử lý SLA',
+                nowrap: true,
+                render: (_, row) => (
+                  <div style={{ display: 'flex', gap: '6px' }} onClick={(e) => e.stopPropagation()}>
+                    <button type="button" className="vc-btn" onClick={() => onOpenComplaint?.(row.complaintCodeSys)}>Chi tiết</button>
+                    {row.complaintStatus === 'P' ? (
+                      <button type="button" className="vc-btn" onClick={() => updateCompStatus(row, 'A1')}>Nhận xử lý</button>
+                    ) : null}
+                    {row.complaintStatus !== 'F' && row.complaintStatus !== 'C' ? (
+                      <button type="button" className="vc-btn vc-btn-primary" onClick={() => updateCompStatus(row, 'F')}>Hoàn tất</button>
+                    ) : null}
+                  </div>
+                )
+              }
+            ]}
+          />
+        </div>
       ) : null}
 
       {tab === 'tickets' ? (

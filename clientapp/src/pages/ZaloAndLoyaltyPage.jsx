@@ -26,7 +26,7 @@ const EXPORT_META = {
   }
 };
 
-export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refreshKey, onNotify, onTabChange }) {
+export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refreshKey, onNotify, onTabChange, onOpenVehicle }) {
   const [tab, setTab] = useState(initialTab);
   const [campaigns, setCampaigns] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -266,22 +266,42 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
       ) : null}
 
       {tab === 'garage' ? (
-        <VinaDataGrid
-          rows={garage}
-          rowKey={(r) => r.vin}
-          columns={[
-            { key: 'customerCode', header: 'Mã KH', nowrap: true },
-            { key: 'customerName', header: 'Chủ xe' },
-            { key: 'customerPhone', header: 'SĐT', nowrap: true },
-            { key: 'plateNo', header: 'Biển số', nowrap: true },
-            { key: 'vin', header: 'Số VIN', nowrap: true },
-            { key: 'modelName', header: 'Dòng xe' },
-            { key: 'currentKm', header: 'Số Km', numeric: true },
-            { key: 'memberNo', header: 'Số Thẻ HV', nowrap: true, render: (v) => v || 'Chưa cấp' },
-            { key: 'cardTypeUse', header: 'Hạng thẻ', nowrap: true },
-            { key: 'pointAvail', header: 'Điểm tích lũy', numeric: true }
-          ]}
-        />
+        <div data-no-row-detail="true">
+          <VinaDataGrid
+            rows={garage}
+            rowKey={(r) => r.vin}
+            onRowClick={(row) => onOpenVehicle?.(row.vin)}
+            columns={[
+              { key: 'customerCode', header: 'Mã KH', nowrap: true },
+              { key: 'customerName', header: 'Chủ xe' },
+              { key: 'customerPhone', header: 'SĐT', nowrap: true },
+              { key: 'plateNo', header: 'Biển số', nowrap: true },
+              { key: 'vin', header: 'Số VIN', nowrap: true },
+              { key: 'modelName', header: 'Dòng xe' },
+              { key: 'currentKm', header: 'Số Km', numeric: true },
+              { key: 'memberNo', header: 'Số Thẻ HV', nowrap: true, render: (v) => v || 'Chưa cấp' },
+              { key: 'cardTypeUse', header: 'Hạng thẻ', nowrap: true },
+              { key: 'pointAvail', header: 'Điểm tích lũy', numeric: true },
+              {
+                key: 'actions',
+                header: 'Hồ sơ 360°',
+                nowrap: true,
+                render: (_, row) => (
+                  <button
+                    type="button"
+                    className="vc-btn vc-btn-primary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenVehicle?.(row.vin);
+                    }}
+                  >
+                    Chi tiết xe
+                  </button>
+                )
+              }
+            ]}
+          />
+        </div>
       ) : null}
 
       {memOpen ? (
