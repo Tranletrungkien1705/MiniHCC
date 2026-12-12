@@ -38,12 +38,12 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
 
   const [newCompOpen, setNewCompOpen] = useState(false);
   const [compForm, setCompForm] = useState({
-    dealerCode: 'HYUNDAI_HN',
+    dealerCode: 'VINACORE_HN',
     customerName: '',
     customerPhone: '',
     plateNo: '30K-451.18',
     vin: 'KMHJC81DXSU100201',
-    modelName: 'Hyundai Santa Fe Hybrid 2026',
+    modelName: 'VinaCore SUV-D Hybrid 2026',
     complaintTagCode: 'DV_SAU_SC',
     complaintLevelCode: 'L2',
     complaintSourceName: 'Hotline 1900',

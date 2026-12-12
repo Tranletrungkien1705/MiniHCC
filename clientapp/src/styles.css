@@ -117,7 +117,18 @@ body {
 
 @media (max-width: 1024px) {
   .vc-sidebar {
-    height: auto;
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    height: 100dvh;
+    z-index: 1200;
+    transform: translateX(-100%);
+    box-shadow: none;
+  }
+  .vc-sidebar.open {
+    transform: translateX(0);
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25);
   }
   .hcc-desktop-toggle {
     display: none;
@@ -675,13 +686,37 @@ body {
 
 @media (max-width: 768px) {
   .hcc-form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hcc-subbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .hcc-subbar-label {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .hcc-subbar-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .vc-main-content {
+    padding: 12px;
   }
 
   .hcc-field input,
   .hcc-field select,
   .hcc-field textarea {
     font-size: 16px;
+    max-width: 100%;
   }
 
   .hcc-kpi-value {

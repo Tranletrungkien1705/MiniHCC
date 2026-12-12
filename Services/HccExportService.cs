@@ -337,7 +337,7 @@ public sealed class HccExportService(AppDbContext db, HccCareService careService
                 "GarageXeKH",
                 [new("Mã KH"), new("Chủ xe"), new("SĐT"), new("Biển số"), new("Số VIN"), new("Dòng xe"), new("Số Km", VinaExcelFormat.Integer), new("Số Thẻ HV"), new("Hạng thẻ"), new("Điểm", VinaExcelFormat.Integer)],
                 cars.Select(c => (IReadOnlyList<object?>)[c.CustomerCode, c.CustomerName, c.CustomerPhone, c.PlateNo, c.VIN, c.ModelName, c.CurrentKm, c.MemberNo ?? "Chưa cấp", c.CardTypeUse ?? "", c.PointAvail]).ToList(),
-                "GARAGE XE KHÁCH HÀNG & THẺ HỘI VIÊN HYUNDAI");
+                "GARAGE XE KHÁCH HÀNG & THẺ HỘI VIÊN VINACORE");
             return (bytes, $"MiniHCC_GarageXeKhachHang_{DateTime.UtcNow.AddHours(7):yyyyMMdd}.xlsx");
         }
 
@@ -802,7 +802,7 @@ public sealed class HccExportService(AppDbContext db, HccCareService careService
             var cars = await db.SerCustomerCars.AsNoTracking().OrderBy(x => x.CustomerCode).Take(40).ToListAsync(ct);
             var bytes = VinaPdfWriter.Generate(new VinaPdfDocumentRequest
             {
-                Title = "GARAGE XE KHÁCH HÀNG & THẺ HỘI VIÊN HYUNDAI",
+                Title = "GARAGE XE KHÁCH HÀNG & THẺ HỘI VIÊN VINACORE",
                 Subtitle = "Danh sách đồng bộ xe VIN, số Km hiện tại, thẻ hội viên & điểm tích lũy",
                 SystemName = "MiniHCC · Garage & Loyalty",
                 DocumentCode = $"GAR-{DateTime.UtcNow.AddHours(7):yyyyMMdd}",
@@ -918,7 +918,7 @@ public sealed class HccExportService(AppDbContext db, HccCareService careService
                 var list = await db.MstCarModels.AsNoTracking().OrderBy(x => x.ModelCode).ToListAsync(ct);
                 return (
                     "DongXe",
-                    "DANH MỤC DÒNG XE HYUNDAI (MstCarModel)",
+                    "DANH MỤC DÒNG XE VINACORE (MstCarModel)",
                     [new("Mã Model"), new("Tên Dòng xe"), new("Hiệu xe"), new("Phân khúc"), new("Theo dõi KN"), new("Trạng thái")],
                     list.Select(x => (IReadOnlyList<object?>)[x.ModelCode, x.ModelName, x.TradeMarkName, x.Segment, x.FlagComplaint ? "Có" : "Không", x.FlagActive ? "Hoạt động" : "Ngưng"]).ToList());
             }
@@ -990,7 +990,7 @@ public sealed class HccExportService(AppDbContext db, HccCareService careService
                 var list = await db.MstDealers.AsNoTracking().OrderBy(d => d.DealerCode).ToListAsync(ct);
                 return (
                     "Master_DaiLy",
-                    "DANH MỤC ĐẠI LÝ HYUNDAI (MstDealer)",
+                    "DANH MỤC ĐẠI LÝ VINACORE (MstDealer)",
                     [new("Mã ĐL"), new("Tên Đại lý"), new("Khu vực"), new("Tỉnh/TP"), new("Hotline"), new("Số khoang", VinaExcelFormat.Integer), new("Quản lý"), new("Email")],
                     list.Select(d => (IReadOnlyList<object?>)[d.DealerCode, d.DealerName, d.Region, d.ProvinceName, d.Hotline, d.ServiceBayCount, d.ManagerName, d.Email]).ToList());
             }

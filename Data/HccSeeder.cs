@@ -20,9 +20,9 @@ public static class HccSeeder
             var users = new[]
             {
                 new AppUser { Id = "u-admin", UserCode = "HCC-ADM-01", Email = "admin@vinahcc.vn", FullName = "Nguyễn Hoàng Nam (Admin HCC)", Phone = "0901000101", Role = "Admin", DealerCode = "HQ_HTV", PasswordHash = demoPass },
-                new AppUser { Id = "u-care", UserCode = "HCC-CSKH-01", Email = "care72h@vinahcc.vn", FullName = "Trần Thị Minh Anh (Tổng đài 72h)", Phone = "0901000102", Role = "CareAgent", DealerCode = "HYUNDAI_HN", PasswordHash = demoPass },
-                new AppUser { Id = "u-cvdv", UserCode = "HCC-CVDV-01", Email = "cvdv@vinahcc.vn", FullName = "Lê Đức Thịnh (CVDV Xưởng)", Phone = "0901000103", Role = "ServiceAdvisor", DealerCode = "HYUNDAI_HN", PasswordHash = demoPass },
-                new AppUser { Id = "u-dealer", UserCode = "HCC-DLR-01", Email = "dealer@vinahcc.vn", FullName = "Phạm Quốc Hưng (GĐ Đại lý)", Phone = "0901000104", Role = "DealerManager", DealerCode = "HYUNDAI_SG", PasswordHash = demoPass },
+                new AppUser { Id = "u-care", UserCode = "HCC-CSKH-01", Email = "care72h@vinahcc.vn", FullName = "Trần Thị Minh Anh (Tổng đài 72h)", Phone = "0901000102", Role = "CareAgent", DealerCode = "VINACORE_HN", PasswordHash = demoPass },
+                new AppUser { Id = "u-cvdv", UserCode = "HCC-CVDV-01", Email = "cvdv@vinahcc.vn", FullName = "Lê Đức Thịnh (CVDV Xưởng)", Phone = "0901000103", Role = "ServiceAdvisor", DealerCode = "VINACORE_HN", PasswordHash = demoPass },
+                new AppUser { Id = "u-dealer", UserCode = "HCC-DLR-01", Email = "dealer@vinahcc.vn", FullName = "Phạm Quốc Hưng (GĐ Đại lý)", Phone = "0901000104", Role = "DealerManager", DealerCode = "VINACORE_SG", PasswordHash = demoPass },
                 new AppUser { Id = "u-zalo", UserCode = "HCC-ZNS-01", Email = "zalo@vinahcc.vn", FullName = "Vũ Ngọc Thảo (Zalo Marketing)", Phone = "0901000105", Role = "ZaloMarketer", DealerCode = "HQ_HTV", PasswordHash = demoPass }
             };
             db.AppUsers.AddRange(users);
@@ -106,59 +106,59 @@ public static class HccSeeder
         if (!await db.MstDealers.AnyAsync(ct))
         {
             db.MstDealers.AddRange(
-                new MstDealer { DealerCode = "HYUNDAI_HN", DealerName = "Hyundai Phạm Văn Đồng", Region = "Miền Bắc", ProvinceName = "Hà Nội", Hotline = "024-3888-9001", ServiceBayCount = 24, ManagerName = "Nguyễn Văn Hùng", Email = "cskh@hyundaipvd.vn" },
-                new MstDealer { DealerCode = "HYUNDAI_LB", DealerName = "Hyundai Long Biên", Region = "Miền Bắc", ProvinceName = "Hà Nội", Hotline = "024-3888-9002", ServiceBayCount = 20, ManagerName = "Lê Thị Hương", Email = "cskh@hyundailb.vn" },
-                new MstDealer { DealerCode = "HYUNDAI_HP", DealerName = "Hyundai Hải Phòng", Region = "Miền Bắc", ProvinceName = "Hải Phòng", Hotline = "0225-366-8801", ServiceBayCount = 16, ManagerName = "Đỗ Minh Tuấn", Email = "cskh@hyundaihp.vn" },
-                new MstDealer { DealerCode = "HYUNDAI_QN", DealerName = "Hyundai Quảng Ninh", Region = "Miền Bắc", ProvinceName = "Quảng Ninh", Hotline = "0203-368-7701", ServiceBayCount = 14, ManagerName = "Trịnh Công Sơn", Email = "cskh@hyundaiqn.vn" },
-                new MstDealer { DealerCode = "HYUNDAI_DN", DealerName = "Hyundai Sông Hàn", Region = "Miền Trung", ProvinceName = "Đà Nẵng", Hotline = "0236-378-6601", ServiceBayCount = 18, ManagerName = "Huỳnh Tấn Phát", Email = "cskh@hyundaisonghan.vn" },
-                new MstDealer { DealerCode = "HYUNDAI_NA", DealerName = "Hyundai Vinh", Region = "Miền Trung", ProvinceName = "Nghệ An", Hotline = "0238-358-5501", ServiceBayCount = 15, ManagerName = "Phan Văn Thành", Email = "cskh@hyundaivinh.vn" },
-                new MstDealer { DealerCode = "HYUNDAI_SG", DealerName = "Hyundai Ngọc An", Region = "Miền Nam", ProvinceName = "TP.HCM", Hotline = "028-3898-9001", ServiceBayCount = 28, ManagerName = "Trần Quốc Bảo", Email = "cskh@hyundaingocan.vn" },
-                new MstDealer { DealerCode = "HYUNDAI_TP", DealerName = "Hyundai Trường Chinh", Region = "Miền Nam", ProvinceName = "TP.HCM", Hotline = "028-3815-9002", ServiceBayCount = 22, ManagerName = "Lý Minh Tâm", Email = "cskh@hyundaitruongchinh.vn" },
-                new MstDealer { DealerCode = "HYUNDAI_BD", DealerName = "Hyundai Bình Dương", Region = "Miền Nam", ProvinceName = "Bình Dương", Hotline = "0274-386-4401", ServiceBayCount = 16, ManagerName = "Võ Thanh Tùng", Email = "cskh@hyundaibd.vn" },
-                new MstDealer { DealerCode = "HYUNDAI_CT", DealerName = "Hyundai Tây Đô", Region = "Miền Nam", ProvinceName = "Cần Thơ", Hotline = "0292-375-3301", ServiceBayCount = 14, ManagerName = "Nguyễn Hữu Nghĩa", Email = "cskh@hyundaitaydo.vn" }
+                new MstDealer { DealerCode = "VINACORE_HN", DealerName = "VinaCore Phạm Văn Đồng", Region = "Miền Bắc", ProvinceName = "Hà Nội", Hotline = "024-3888-9001", ServiceBayCount = 24, ManagerName = "Nguyễn Văn Hùng", Email = "cskh@vinacorepvd.vn" },
+                new MstDealer { DealerCode = "VINACORE_LB", DealerName = "VinaCore Long Biên", Region = "Miền Bắc", ProvinceName = "Hà Nội", Hotline = "024-3888-9002", ServiceBayCount = 20, ManagerName = "Lê Thị Hương", Email = "cskh@vinacorelb.vn" },
+                new MstDealer { DealerCode = "VINACORE_HP", DealerName = "VinaCore Hải Phòng", Region = "Miền Bắc", ProvinceName = "Hải Phòng", Hotline = "0225-366-8801", ServiceBayCount = 16, ManagerName = "Đỗ Minh Tuấn", Email = "cskh@vinacorehp.vn" },
+                new MstDealer { DealerCode = "VINACORE_QN", DealerName = "VinaCore Quảng Ninh", Region = "Miền Bắc", ProvinceName = "Quảng Ninh", Hotline = "0203-368-7701", ServiceBayCount = 14, ManagerName = "Trịnh Công Sơn", Email = "cskh@vinacoreqn.vn" },
+                new MstDealer { DealerCode = "VINACORE_DN", DealerName = "VinaCore Sông Hàn", Region = "Miền Trung", ProvinceName = "Đà Nẵng", Hotline = "0236-378-6601", ServiceBayCount = 18, ManagerName = "Huỳnh Tấn Phát", Email = "cskh@vinacoresonghan.vn" },
+                new MstDealer { DealerCode = "VINACORE_NA", DealerName = "VinaCore Vinh", Region = "Miền Trung", ProvinceName = "Nghệ An", Hotline = "0238-358-5501", ServiceBayCount = 15, ManagerName = "Phan Văn Thành", Email = "cskh@vinacorevinh.vn" },
+                new MstDealer { DealerCode = "VINACORE_SG", DealerName = "VinaCore Ngọc An", Region = "Miền Nam", ProvinceName = "TP.HCM", Hotline = "028-3898-9001", ServiceBayCount = 28, ManagerName = "Trần Quốc Bảo", Email = "cskh@vinacorengocan.vn" },
+                new MstDealer { DealerCode = "VINACORE_TP", DealerName = "VinaCore Trường Chinh", Region = "Miền Nam", ProvinceName = "TP.HCM", Hotline = "028-3815-9002", ServiceBayCount = 22, ManagerName = "Lý Minh Tâm", Email = "cskh@vinacoretruongchinh.vn" },
+                new MstDealer { DealerCode = "VINACORE_BD", DealerName = "VinaCore Bình Dương", Region = "Miền Nam", ProvinceName = "Bình Dương", Hotline = "0274-386-4401", ServiceBayCount = 16, ManagerName = "Võ Thanh Tùng", Email = "cskh@vinacorebd.vn" },
+                new MstDealer { DealerCode = "VINACORE_CT", DealerName = "VinaCore Tây Đô", Region = "Miền Nam", ProvinceName = "Cần Thơ", Hotline = "0292-375-3301", ServiceBayCount = 14, ManagerName = "Nguyễn Hữu Nghĩa", Email = "cskh@vinacoretaydo.vn" }
             );
         }
 
         if (!await db.MstDealerLocations.AnyAsync(ct))
         {
             db.MstDealerLocations.AddRange(
-                new MstDealerLocation { DealerLocationCode = "LOC-HN-01", DealerCode = "HYUNDAI_HN", DealerLocationName = "Showroom & Xưởng Phạm Văn Đồng 3S", DealerAddress = "138 Phạm Văn Đồng, Bắc Từ Liêm, Hà Nội", DealerType = "3S" },
-                new MstDealerLocation { DealerLocationCode = "LOC-HN-02", DealerCode = "HYUNDAI_HN", DealerLocationName = "Trạm Dịch vụ Nhanh Xuân Thủy 2S", DealerAddress = "68 Xuân Thủy, Cầu Giấy, Hà Nội", DealerType = "2S" },
-                new MstDealerLocation { DealerLocationCode = "LOC-LB-01", DealerCode = "HYUNDAI_LB", DealerLocationName = "Showroom Hyundai Long Biên 3S", DealerAddress = "3-5 Nguyễn Văn Linh, Long Biên, Hà Nội", DealerType = "3S" },
-                new MstDealerLocation { DealerLocationCode = "LOC-HP-01", DealerCode = "HYUNDAI_HP", DealerLocationName = "Hyundai Hải Phòng 3S", DealerAddress = "742 Nguyễn Văn Linh, Lê Chân, Hải Phòng", DealerType = "3S" },
-                new MstDealerLocation { DealerLocationCode = "LOC-QN-01", DealerCode = "HYUNDAI_QN", DealerLocationName = "Hyundai Quảng Ninh 3S", DealerAddress = "Km103 Quốc lộ 18, Hạ Long, Quảng Ninh", DealerType = "3S" },
-                new MstDealerLocation { DealerLocationCode = "LOC-DN-01", DealerCode = "HYUNDAI_DN", DealerLocationName = "Hyundai Sông Hàn 3S", DealerAddress = "86 Duy Tân, Hải Châu, Đà Nẵng", DealerType = "3S" },
-                new MstDealerLocation { DealerLocationCode = "LOC-NA-01", DealerCode = "HYUNDAI_NA", DealerLocationName = "Hyundai Vinh 3S", DealerAddress = "Km3+500 Đại lộ Lê Nin, Vinh, Nghệ An", DealerType = "3S" },
-                new MstDealerLocation { DealerLocationCode = "LOC-SG-01", DealerCode = "HYUNDAI_SG", DealerLocationName = "Hyundai Ngọc An Thủ Đức 3S", DealerAddress = "327 Quốc lộ 13, Thủ Đức, TP.HCM", DealerType = "3S" },
-                new MstDealerLocation { DealerLocationCode = "LOC-SG-02", DealerCode = "HYUNDAI_SG", DealerLocationName = "Showroom Hyundai Ngọc An Quận 1", DealerAddress = "70 Lương Định Của, TP. Thủ Đức, TP.HCM", DealerType = "1S" },
-                new MstDealerLocation { DealerLocationCode = "LOC-TP-01", DealerCode = "HYUNDAI_TP", DealerLocationName = "Hyundai Trường Chinh 3S", DealerAddress = "682A Trường Chinh, Tân Bình, TP.HCM", DealerType = "3S" },
-                new MstDealerLocation { DealerLocationCode = "LOC-BD-01", DealerCode = "HYUNDAI_BD", DealerLocationName = "Hyundai Bình Dương 3S", DealerAddress = "48A Đại lộ Bình Dương, Thuận An", DealerType = "3S" },
-                new MstDealerLocation { DealerLocationCode = "LOC-CT-01", DealerCode = "HYUNDAI_CT", DealerLocationName = "Hyundai Tây Đô 3S", DealerAddress = "91 Cách Mạng Tháng 8, Bình Thủy, Cần Thơ", DealerType = "3S" }
+                new MstDealerLocation { DealerLocationCode = "LOC-HN-01", DealerCode = "VINACORE_HN", DealerLocationName = "Showroom & Xưởng Phạm Văn Đồng 3S", DealerAddress = "138 Phạm Văn Đồng, Bắc Từ Liêm, Hà Nội", DealerType = "3S" },
+                new MstDealerLocation { DealerLocationCode = "LOC-HN-02", DealerCode = "VINACORE_HN", DealerLocationName = "Trạm Dịch vụ Nhanh Xuân Thủy 2S", DealerAddress = "68 Xuân Thủy, Cầu Giấy, Hà Nội", DealerType = "2S" },
+                new MstDealerLocation { DealerLocationCode = "LOC-LB-01", DealerCode = "VINACORE_LB", DealerLocationName = "Showroom VinaCore Long Biên 3S", DealerAddress = "3-5 Nguyễn Văn Linh, Long Biên, Hà Nội", DealerType = "3S" },
+                new MstDealerLocation { DealerLocationCode = "LOC-HP-01", DealerCode = "VINACORE_HP", DealerLocationName = "VinaCore Hải Phòng 3S", DealerAddress = "742 Nguyễn Văn Linh, Lê Chân, Hải Phòng", DealerType = "3S" },
+                new MstDealerLocation { DealerLocationCode = "LOC-QN-01", DealerCode = "VINACORE_QN", DealerLocationName = "VinaCore Quảng Ninh 3S", DealerAddress = "Km103 Quốc lộ 18, Hạ Long, Quảng Ninh", DealerType = "3S" },
+                new MstDealerLocation { DealerLocationCode = "LOC-DN-01", DealerCode = "VINACORE_DN", DealerLocationName = "VinaCore Sông Hàn 3S", DealerAddress = "86 Duy Tân, Hải Châu, Đà Nẵng", DealerType = "3S" },
+                new MstDealerLocation { DealerLocationCode = "LOC-NA-01", DealerCode = "VINACORE_NA", DealerLocationName = "VinaCore Vinh 3S", DealerAddress = "Km3+500 Đại lộ Lê Nin, Vinh, Nghệ An", DealerType = "3S" },
+                new MstDealerLocation { DealerLocationCode = "LOC-SG-01", DealerCode = "VINACORE_SG", DealerLocationName = "VinaCore Ngọc An Thủ Đức 3S", DealerAddress = "327 Quốc lộ 13, Thủ Đức, TP.HCM", DealerType = "3S" },
+                new MstDealerLocation { DealerLocationCode = "LOC-SG-02", DealerCode = "VINACORE_SG", DealerLocationName = "Showroom VinaCore Ngọc An Quận 1", DealerAddress = "70 Lương Định Của, TP. Thủ Đức, TP.HCM", DealerType = "1S" },
+                new MstDealerLocation { DealerLocationCode = "LOC-TP-01", DealerCode = "VINACORE_TP", DealerLocationName = "VinaCore Trường Chinh 3S", DealerAddress = "682A Trường Chinh, Tân Bình, TP.HCM", DealerType = "3S" },
+                new MstDealerLocation { DealerLocationCode = "LOC-BD-01", DealerCode = "VINACORE_BD", DealerLocationName = "VinaCore Bình Dương 3S", DealerAddress = "48A Đại lộ Bình Dương, Thuận An", DealerType = "3S" },
+                new MstDealerLocation { DealerLocationCode = "LOC-CT-01", DealerCode = "VINACORE_CT", DealerLocationName = "VinaCore Tây Đô 3S", DealerAddress = "91 Cách Mạng Tháng 8, Bình Thủy, Cần Thơ", DealerType = "3S" }
             );
         }
 
         if (!await db.MstTradeMarks.AnyAsync(ct))
         {
             db.MstTradeMarks.AddRange(
-                new MstTradeMark { TradeMarkCode = "HYUNDAI", TradeMarkName = "Hyundai Thành Công", CountryOrigin = "Hàn Quốc / Việt Nam" },
-                new MstTradeMark { TradeMarkCode = "GENESIS", TradeMarkName = "Genesis Motor", CountryOrigin = "Hàn Quốc" },
-                new MstTradeMark { TradeMarkCode = "IONIQ", TradeMarkName = "Hyundai IONIQ EV", CountryOrigin = "Hàn Quốc" }
+                new MstTradeMark { TradeMarkCode = "VINACORE", TradeMarkName = "VinaCore Auto", CountryOrigin = "Hàn Quốc / Việt Nam" },
+                new MstTradeMark { TradeMarkCode = "GENESIS", TradeMarkName = "VinaCore Lux", CountryOrigin = "Hàn Quốc" },
+                new MstTradeMark { TradeMarkCode = "VINAEV", TradeMarkName = "VinaCore EV", CountryOrigin = "Hàn Quốc" }
             );
         }
 
         if (!await db.MstCarModels.AnyAsync(ct))
         {
             db.MstCarModels.AddRange(
-                new MstCarModel { ModelCode = "ACCENT", ModelName = "Hyundai Accent 1.5 AT Đặc Biệt", Segment = "Sedan B" },
-                new MstCarModel { ModelCode = "CRETA", ModelName = "Hyundai Creta 1.5 Cao Cấp", Segment = "B-SUV" },
-                new MstCarModel { ModelCode = "TUCSON", ModelName = "Hyundai Tucson 2.0 Turbo", Segment = "C-SUV" },
-                new MstCarModel { ModelCode = "SANTAFE", ModelName = "Hyundai Santa Fe Hybrid 2026", Segment = "D-SUV" },
-                new MstCarModel { ModelCode = "CUSTO", ModelName = "Hyundai Custin 2.0T Cao Cấp", Segment = "MPV" },
-                new MstCarModel { ModelCode = "STARGAZER", ModelName = "Hyundai Stargazer X 1.5", Segment = "MPV" },
-                new MstCarModel { ModelCode = "PALISADE", ModelName = "Hyundai Palisade Exclusive 7 chỗ", Segment = "E-SUV" },
-                new MstCarModel { ModelCode = "ELANTRA", ModelName = "Hyundai Elantra N-Line 1.6T", Segment = "Sedan C" },
-                new MstCarModel { ModelCode = "VENUE", ModelName = "Hyundai Venue 1.0 Turbo", Segment = "A-SUV" },
-                new MstCarModel { ModelCode = "IONIQ5", ModelName = "Hyundai IONIQ 5 Exclusive EV", Segment = "EV", TradeMarkCode = "IONIQ", TradeMarkName = "Hyundai IONIQ EV" }
+                new MstCarModel { ModelCode = "ACCENT", ModelName = "VinaCore Sedan 1.5 AT Đặc Biệt", Segment = "Sedan B" },
+                new MstCarModel { ModelCode = "CRETA", ModelName = "VinaCore CUV 1.5 Cao Cấp", Segment = "B-SUV" },
+                new MstCarModel { ModelCode = "TUCSON", ModelName = "VinaCore SUV 2.0 Turbo", Segment = "C-SUV" },
+                new MstCarModel { ModelCode = "SANTAFE", ModelName = "VinaCore SUV-D Hybrid 2026", Segment = "D-SUV" },
+                new MstCarModel { ModelCode = "CUSTO", ModelName = "VinaCore MPV 2.0T Cao Cấp", Segment = "MPV" },
+                new MstCarModel { ModelCode = "STARGAZER", ModelName = "VinaCore MPV-X 1.5", Segment = "MPV" },
+                new MstCarModel { ModelCode = "PALISADE", ModelName = "VinaCore Flagship Exclusive 7 chỗ", Segment = "E-SUV" },
+                new MstCarModel { ModelCode = "ELANTRA", ModelName = "VinaCore Sedan-C 1.6T", Segment = "Sedan C" },
+                new MstCarModel { ModelCode = "VENUE", ModelName = "VinaCore Urban 1.0 Turbo", Segment = "A-SUV" },
+                new MstCarModel { ModelCode = "IONIQ5", ModelName = "VinaCore EV5 Exclusive", Segment = "EV", TradeMarkCode = "VINAEV", TradeMarkName = "VinaCore EV" }
             );
         }
 
@@ -200,8 +200,8 @@ public static class HccSeeder
         if (!await db.MstCustomerSources.AnyAsync(ct))
         {
             db.MstCustomerSources.AddRange(
-                new MstCustomerSource { CustomerSourceCode = "ZALO_MINIAPP", CustomerSourceName = "Zalo MiniApp Hyundai", ChannelCategory = "Zalo OA" },
-                new MstCustomerSource { CustomerSourceCode = "HYUNDAI_ME", CustomerSourceName = "Ứng dụng Hyundai Me!", ChannelCategory = "Mobile App" },
+                new MstCustomerSource { CustomerSourceCode = "ZALO_MINIAPP", CustomerSourceName = "Zalo MiniApp VinaCore", ChannelCategory = "Zalo OA" },
+                new MstCustomerSource { CustomerSourceCode = "VINACORE_ME", CustomerSourceName = "Ứng dụng VinaCore Auto!", ChannelCategory = "Mobile App" },
                 new MstCustomerSource { CustomerSourceCode = "HOTLINE_1900", CustomerSourceName = "Tổng đài CSKH 1900", ChannelCategory = "Voice" },
                 new MstCustomerSource { CustomerSourceCode = "SHOWROOM_DMS", CustomerSourceName = "Đồng bộ DMS Bán hàng", ChannelCategory = "DMS" },
                 new MstCustomerSource { CustomerSourceCode = "WORKSHOP_RO", CustomerSourceName = "Xưởng Dịch vụ (RO)", ChannelCategory = "Service" }
@@ -235,22 +235,22 @@ public static class HccSeeder
 
         var dealers = new[]
         {
-            ("HYUNDAI_HN", "Hyundai Phạm Văn Đồng", "Nguyễn Văn Hùng", "Hà Nội"),
-            ("HYUNDAI_LB", "Hyundai Long Biên", "Lê Thị Hương", "Hà Nội"),
-            ("HYUNDAI_SG", "Hyundai Ngọc An", "Trần Quốc Bảo", "TP.HCM"),
-            ("HYUNDAI_TP", "Hyundai Trường Chinh", "Lý Minh Tâm", "TP.HCM"),
-            ("HYUNDAI_DN", "Hyundai Sông Hàn", "Huỳnh Tấn Phát", "Đà Nẵng"),
-            ("HYUNDAI_HP", "Hyundai Hải Phòng", "Đỗ Minh Tuấn", "Hải Phòng")
+            ("VINACORE_HN", "VinaCore Phạm Văn Đồng", "Nguyễn Văn Hùng", "Hà Nội"),
+            ("VINACORE_LB", "VinaCore Long Biên", "Lê Thị Hương", "Hà Nội"),
+            ("VINACORE_SG", "VinaCore Ngọc An", "Trần Quốc Bảo", "TP.HCM"),
+            ("VINACORE_TP", "VinaCore Trường Chinh", "Lý Minh Tâm", "TP.HCM"),
+            ("VINACORE_DN", "VinaCore Sông Hàn", "Huỳnh Tấn Phát", "Đà Nẵng"),
+            ("VINACORE_HP", "VinaCore Hải Phòng", "Đỗ Minh Tuấn", "Hải Phòng")
         };
 
         var models = new[]
         {
-            ("ACCENT", "Hyundai Accent 1.5 AT Đặc Biệt", "Trắng"),
-            ("CRETA", "Hyundai Creta 1.5 Cao Cấp", "Đen"),
-            ("TUCSON", "Hyundai Tucson 2.0 Turbo", "Xám"),
-            ("SANTAFE", "Hyundai Santa Fe Hybrid 2026", "Xanh lục"),
-            ("CUSTO", "Hyundai Custin 2.0T Cao Cấp", "Bạc"),
-            ("PALISADE", "Hyundai Palisade Exclusive", "Đỏ đô")
+            ("ACCENT", "VinaCore Sedan 1.5 AT Đặc Biệt", "Trắng"),
+            ("CRETA", "VinaCore CUV 1.5 Cao Cấp", "Đen"),
+            ("TUCSON", "VinaCore SUV 2.0 Turbo", "Xám"),
+            ("SANTAFE", "VinaCore SUV-D Hybrid 2026", "Xanh lục"),
+            ("CUSTO", "VinaCore MPV 2.0T Cao Cấp", "Bạc"),
+            ("PALISADE", "VinaCore Flagship Exclusive", "Đỏ đô")
         };
 
         var customerNames = new[]
@@ -276,10 +276,10 @@ public static class HccSeeder
                     CustomerEmail = $"khach{i + 1}@vinamail.vn",
                     CustomerAddress = $"Số {15 + i * 3} Nguyễn Trãi, {d.Item4}",
                     CustomerTagCode = i % 4 == 0 ? "DIAMOND" : i % 3 == 0 ? "GOLD" : "SILVER",
-                    CustomerSourceCode = i % 2 == 0 ? "ZALO_MINIAPP" : "HYUNDAI_ME",
+                    CustomerSourceCode = i % 2 == 0 ? "ZALO_MINIAPP" : "VINACORE_ME",
                     PlateNo = $"{(d.Item4 == "Hà Nội" ? "30K" : d.Item4 == "TP.HCM" ? "51K" : "43A")}-{450 + i}.{10 + i}",
                     VIN = $"KMHJC81DXSU{100200 + i}",
-                    TradeMarkCode = "HYUNDAI",
+                    TradeMarkCode = "VINACORE",
                     ModelCode = m.Item1,
                     ModelName = m.Item2,
                     ColorName = m.Item3,
@@ -420,7 +420,7 @@ public static class HccSeeder
                     RatingVehicle = completed ? (i == 7 ? 4 : 5) : null,
                     NpsScore = completed ? (i == 7 ? 6 : i % 2 == 0 ? 10 : 9) : null,
                     ZaloSurveyDTimeUtc = completed ? DateTimeOffset.UtcNow.AddDays(-(i % 7)) : null,
-                    Remark = completed ? "Lễ bàn giao xe chu đáo, hướng dẫn app Hyundai Me tận tình" : "Đợi khách xác nhận qua Zalo"
+                    Remark = completed ? "Lễ bàn giao xe chu đáo, hướng dẫn app VinaCore Auto tận tình" : "Đợi khách xác nhận qua Zalo"
                 });
 
                 if (completed)
@@ -686,12 +686,12 @@ public static class HccSeeder
         if (!await db.ZaloTemplates.AnyAsync(ct))
         {
             db.ZaloTemplates.AddRange(
-                new ZaloTemplate { TemplateId = "ZNS-2026-VIN01", TemplateName = "Khảo sát Giao xe Mới theo VIN (HMV)", ChannelType = "ZNS", SubFormCode = "SF_VIN_SURVEY", PreviewContent = "Hyundai cảm ơn Quý khách {{customer_name}} đã nhận xe {{model_name}} (VIN {{vin}}). Mời Quý khách đánh giá chất lượng phục vụ trong 30 giây.", PriceVnd = 220 },
+                new ZaloTemplate { TemplateId = "ZNS-2026-VIN01", TemplateName = "Khảo sát Giao xe Mới theo VIN", ChannelType = "ZNS", SubFormCode = "SF_VIN_SURVEY", PreviewContent = "VinaCore cảm ơn Quý khách {{customer_name}} đã nhận xe {{model_name}} (VIN {{vin}}). Mời Quý khách đánh giá chất lượng phục vụ trong 30 giây.", PriceVnd = 220 },
                 new ZaloTemplate { TemplateId = "ZNS-2026-72H01", TemplateName = "Khảo sát Hài lòng Dịch vụ Xưởng 72h", ChannelType = "ZNS", SubFormCode = "SF_72H_CSI", PreviewContent = "Chào {{customer_name}}, xe {{plate_no}} vừa hoàn tất {{service_type}} tại {{dealer_name}}. Quý khách đánh giá trải nghiệm xưởng nhé!", PriceVnd = 220 },
                 new ZaloTemplate { TemplateId = "ZNS-2026-APT01", TemplateName = "Xác nhận Lịch hẹn Xưởng Dịch vụ", ChannelType = "ZNS", SubFormCode = "SF_APPOINTMENT", PreviewContent = "Xác nhận lịch hẹn {{appointment_time}} tại {{dealer_name}} cho xe {{plate_no}}. CVDV phụ trách: {{advisor_name}}.", PriceVnd = 200 },
-                new ZaloTemplate { TemplateId = "ZNS-2026-NS01", TemplateName = "Giải cứu No-Show & Ưu đãi Đặt lại lịch", ChannelType = "ZNS", SubFormCode = "SF_NOSHOW", PreviewContent = "Hyundai {{dealer_name}} rất tiếc chưa được đón xe {{plate_no}} hôm nay. Đặt lại lịch trong tuần để nhận gói kiểm tra 18 hạng mục miễn phí!", PriceVnd = 220 },
+                new ZaloTemplate { TemplateId = "ZNS-2026-NS01", TemplateName = "Giải cứu No-Show & Ưu đãi Đặt lại lịch", ChannelType = "ZNS", SubFormCode = "SF_NOSHOW", PreviewContent = "VinaCore {{dealer_name}} rất tiếc chưa được đón xe {{plate_no}} hôm nay. Đặt lại lịch trong tuần để nhận gói kiểm tra 18 hạng mục miễn phí!", PriceVnd = 220 },
                 new ZaloTemplate { TemplateId = "ZNS-2026-REM01", TemplateName = "Nhắc Bảo dưỡng Định kỳ theo Km", ChannelType = "ZNS", SubFormCode = "SF_REMINDER", PreviewContent = "Xe {{model_name}} ({{plate_no}}) sắp chạm mốc bảo dưỡng {{target_km}} km. Bấm đặt hẹn ngay trên Zalo MiniApp.", PriceVnd = 200 },
-                new ZaloTemplate { TemplateId = "ZNS-2026-MEM01", TemplateName = "Kích hoạt Thẻ Hội viên Hyundai MiniApp", ChannelType = "MiniApp", SubFormCode = "SF_MEMBER", PreviewContent = "Chúc mừng {{customer_name}} kích hoạt thành công thẻ Hội viên hạng {{card_tier}}! Tích điểm mọi hóa đơn dịch vụ.", PriceVnd = 0 },
+                new ZaloTemplate { TemplateId = "ZNS-2026-MEM01", TemplateName = "Kích hoạt Thẻ Hội viên VinaCore MiniApp", ChannelType = "MiniApp", SubFormCode = "SF_MEMBER", PreviewContent = "Chúc mừng {{customer_name}} kích hoạt thành công thẻ Hội viên hạng {{card_tier}}! Tích điểm mọi hóa đơn dịch vụ.", PriceVnd = 0 },
                 new ZaloTemplate { TemplateId = "ZNS-2026-KNA01", TemplateName = "Thông báo Kết quả Xử lý Khiếu nại", ChannelType = "ZNS", SubFormCode = "SF_COMPLAINT", PreviewContent = "Hồ sơ phản ánh {{complaint_code}} đã được {{dealer_name}} xử lý xong. Mời Quý khách đánh giá mức độ hài lòng.", PriceVnd = 220 },
                 new ZaloTemplate { TemplateId = "ZNS-2026-CC01", TemplateName = "Bản tin CareCar Chăm sóc Xe Mùa hè", ChannelType = "Follower", SubFormCode = "SF_CARECAR", PreviewContent = "Ưu đãi 20% vệ sinh giàn lạnh & kiểm tra ắc quy miễn phí dành riêng cho chủ xe {{model_name}}.", PriceVnd = 55 }
             );

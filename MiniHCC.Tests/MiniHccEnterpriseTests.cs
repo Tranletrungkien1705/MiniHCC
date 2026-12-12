@@ -144,7 +144,7 @@ public sealed class MiniHccEnterpriseTests
             {
                 new
                 {
-                    dealerCode = "HYUNDAI_HN",
+                    dealerCode = "VINACORE_HN",
                     dlrContractNo = "HDMB-TEST-01",
                     salesManName = "Nguyễn Thành Công",
                     customerNameBuyer = "Lê Hoàng Anh",
@@ -153,7 +153,7 @@ public sealed class MiniHccEnterpriseTests
                     vin = "KMHJC81DXSU999001",
                     plateNo = "30K-990.01",
                     modelCode = "SANTAFE",
-                    modelName = "Hyundai Santa Fe Hybrid 2026",
+                    modelName = "VinaCore SUV-D Hybrid 2026",
                     colorName = "Trắng"
                 }
             }
@@ -190,14 +190,14 @@ public sealed class MiniHccEnterpriseTests
 
         var createResp = await client.PostAsJsonAsync("/api/appointments", new
         {
-            dealerCode = "HYUNDAI_SG",
+            dealerCode = "VINACORE_SG",
             appointmentType = "BDĐK",
             appointmentDTimeUtc = DateTimeOffset.UtcNow.AddHours(6),
             customerName = "Phạm Tuấn Kiệt",
             customerPhone = "0908777666",
             plateNo = "51K-777.66",
             vin = "KMHJC81DXSU777666",
-            modelName = "Hyundai Custin 2.0T",
+            modelName = "VinaCore MPV 2.0T",
             appointmentRequest = "Bảo dưỡng 20.000 km"
         });
         Assert.Equal(HttpStatusCode.OK, createResp.StatusCode);
@@ -232,12 +232,12 @@ public sealed class MiniHccEnterpriseTests
 
         var createResp = await client.PostAsJsonAsync("/api/complaints", new
         {
-            dealerCode = "HYUNDAI_HN",
+            dealerCode = "VINACORE_HN",
             customerName = "Đỗ Thành Đạt",
             customerPhone = "0907555444",
             plateNo = "30K-555.44",
             vin = "KMHJC81DXSU555444",
-            modelName = "Hyundai Palisade",
+            modelName = "VinaCore Flagship",
             complaintTagCode = "TRE_HEN",
             complaintLevelCode = "L1",
             complaintSourceName = "Hotline 1900",
@@ -291,8 +291,8 @@ public sealed class MiniHccEnterpriseTests
 
         var createDealer = await client.PostAsJsonAsync("/api/masters/dealers", new
         {
-            dealerCode = "HYUNDAI_TEST99",
-            dealerName = "Hyundai Test 99",
+            dealerCode = "VINACORE_TEST99",
+            dealerName = "VinaCore Test 99",
             region = "Miền Bắc",
             provinceName = "Bắc Ninh",
             hotline = "0222-388-9999",
@@ -303,10 +303,10 @@ public sealed class MiniHccEnterpriseTests
         });
         Assert.Equal(HttpStatusCode.OK, createDealer.StatusCode);
 
-        var updateDealer = await client.PutAsJsonAsync("/api/masters/dealers/HYUNDAI_TEST99", new
+        var updateDealer = await client.PutAsJsonAsync("/api/masters/dealers/VINACORE_TEST99", new
         {
-            dealerCode = "HYUNDAI_TEST99",
-            dealerName = "Hyundai Bắc Ninh 3S",
+            dealerCode = "VINACORE_TEST99",
+            dealerName = "VinaCore Bắc Ninh 3S",
             region = "Miền Bắc",
             provinceName = "Bắc Ninh",
             hotline = "0222-388-9999",
@@ -317,9 +317,9 @@ public sealed class MiniHccEnterpriseTests
         });
         Assert.Equal(HttpStatusCode.OK, updateDealer.StatusCode);
         var updated = await updateDealer.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
-        Assert.Equal("Hyundai Bắc Ninh 3S", updated.GetProperty("dealerName").GetString());
+        Assert.Equal("VinaCore Bắc Ninh 3S", updated.GetProperty("dealerName").GetString());
 
-        var delDealer = await client.DeleteAsync("/api/masters/dealers/HYUNDAI_TEST99");
+        var delDealer = await client.DeleteAsync("/api/masters/dealers/VINACORE_TEST99");
         Assert.Equal(HttpStatusCode.OK, delDealer.StatusCode);
 
         var carModels = await client.GetFromJsonAsync<JsonElement>("/api/masters/car-models");
@@ -376,7 +376,7 @@ public sealed class MiniHccEnterpriseTests
             fullName = "Nguyễn Thanh Bình",
             phone = "0903111222",
             role = "CareAgent",
-            dealerCode = "HYUNDAI_HN",
+            dealerCode = "VINACORE_HN",
             consentProfileAndLogin = false,
             consentPreferencesAndAiHistory = true
         });
@@ -387,7 +387,7 @@ public sealed class MiniHccEnterpriseTests
         // MiniApp Member registration without Tier 1 -> 400
         var badMember = await client.PostAsJsonAsync("/api/members", new
         {
-            dlCodeRegis = "HYUNDAI_HN",
+            dlCodeRegis = "VINACORE_HN",
             customerName = "Trần Văn Khách",
             customerPhoneNo = "0904222333",
             customerEmail = "member_new@vinamail.vn",
@@ -395,7 +395,7 @@ public sealed class MiniHccEnterpriseTests
             provinceName = "Hà Nội",
             carNo = "30K-123.45",
             vin = "KMHJC81DXSU888111",
-            modelName = "Hyundai Creta",
+            modelName = "VinaCore CUV",
             consentProfileAndLogin = false,
             consentPreferencesAndAiHistory = false
         });
@@ -404,7 +404,7 @@ public sealed class MiniHccEnterpriseTests
         // With Tier 1 checked -> 200 OK & consent stored in VinaCoreUserConsents
         var okMember = await client.PostAsJsonAsync("/api/members", new
         {
-            dlCodeRegis = "HYUNDAI_HN",
+            dlCodeRegis = "VINACORE_HN",
             customerName = "Trần Văn Khách",
             customerPhoneNo = "0904222333",
             customerEmail = "member_new@vinamail.vn",
@@ -412,7 +412,7 @@ public sealed class MiniHccEnterpriseTests
             provinceName = "Hà Nội",
             carNo = "30K-123.45",
             vin = "KMHJC81DXSU888111",
-            modelName = "Hyundai Creta",
+            modelName = "VinaCore CUV",
             consentProfileAndLogin = true,
             consentPreferencesAndAiHistory = true
         });
@@ -544,12 +544,12 @@ public sealed class MiniHccEnterpriseTests
 
         var tableReq = new
         {
-            title = "Danh mục Dòng xe Hyundai",
+            title = "Danh mục Dòng xe VinaCore",
             columns = new[] { "Mã Model", "Tên Dòng xe", "Phân khúc", "Trạng thái" },
             rows = new object[][]
             {
-                ["SANTAFE", "Hyundai Santa Fe Hybrid", "SUV", "Hoạt động"],
-                ["TUCSON", "Hyundai Tucson Turbo", "CUV", "Hoạt động"]
+                ["SANTAFE", "VinaCore SUV-D Hybrid", "SUV", "Hoạt động"],
+                ["TUCSON", "VinaCore SUV Turbo", "CUV", "Hoạt động"]
             }
         };
 
@@ -561,9 +561,9 @@ public sealed class MiniHccEnterpriseTests
         using (var ms = new MemoryStream(tblXlsxBytes))
         using (var wb = new XLWorkbook(ms))
         {
-            Assert.Equal("Danh mục Dòng xe Hyundai", wb.Worksheet(1).Cell(1, 1).GetString());
+            Assert.Equal("Danh mục Dòng xe VinaCore", wb.Worksheet(1).Cell(1, 1).GetString());
             Assert.Equal("Tên Dòng xe", wb.Worksheet(1).Cell(4, 2).GetString());
-            Assert.Equal("Hyundai Santa Fe Hybrid", wb.Worksheet(1).Cell(5, 2).GetString());
+            Assert.Equal("VinaCore SUV-D Hybrid", wb.Worksheet(1).Cell(5, 2).GetString());
         }
 
         var tblPdf = await client.PostAsJsonAsync("/api/export/table.pdf", tableReq);
@@ -600,7 +600,7 @@ public sealed class MiniHccEnterpriseTests
         var authSess = await noRedirectClient.GetFromJsonAsync<JsonElement>("/api/auth/session");
         Assert.True(authSess.GetProperty("authenticated").GetBoolean());
         Assert.Equal("care72h@vinahcc.vn", authSess.GetProperty("email").GetString());
-        Assert.Equal("HYUNDAI_HN", authSess.GetProperty("tenant").GetString());
+        Assert.Equal("VINACORE_HN", authSess.GetProperty("tenant").GetString());
 
         // 4. Logout clears cookies & provides ssoLogoutUrl
         var logoutResp = await noRedirectClient.PostAsync("/api/auth/logout", null);

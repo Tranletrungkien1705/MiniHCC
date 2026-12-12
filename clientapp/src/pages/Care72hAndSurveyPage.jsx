@@ -48,12 +48,12 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
   const [surveyRemark, setSurveyRemark] = useState('');
 
   const [importOpen, setImportOpen] = useState(false);
-  const [importDealer, setImportDealer] = useState('HYUNDAI_HN');
+  const [importDealer, setImportDealer] = useState('VINACORE_HN');
   const [importCustomer, setImportCustomer] = useState('');
   const [importPhone, setImportPhone] = useState('');
   const [importVin, setImportVin] = useState('KMHJC81DXSU200999');
   const [importPlate, setImportPlate] = useState('30K-999.88');
-  const [importModel, setImportModel] = useState('Hyundai Tucson 2.0 Turbo');
+  const [importModel, setImportModel] = useState('VinaCore SUV 2.0 Turbo');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {

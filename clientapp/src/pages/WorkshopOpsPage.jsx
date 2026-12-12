@@ -45,13 +45,13 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
 
   const [newAptOpen, setNewAptOpen] = useState(false);
   const [aptForm, setAptForm] = useState({
-    dealerCode: 'HYUNDAI_HN',
+    dealerCode: 'VINACORE_HN',
     appointmentType: 'BDĐK',
     customerName: '',
     customerPhone: '',
     plateNo: '30K-668.86',
     vin: 'KMHJC81DXSU200555',
-    modelName: 'Hyundai Accent 1.5 AT Đặc Biệt',
+    modelName: 'VinaCore Sedan 1.5 AT Đặc Biệt',
     appointmentRequest: 'Bảo dưỡng định kỳ 10.000 km'
   });
 

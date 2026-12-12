@@ -190,7 +190,7 @@ builder.Services.AddVinaCorePlatform(opts =>
     opts.Persona = new VinaCopilotPersona(
         BotName: "HccCareCopilot",
         SystemCode: "MiniHCC",
-        RoleTitle: "Trợ lý CSKH & Điều phối Xưởng Hyundai",
+        RoleTitle: "Trợ lý CSKH & Điều phối Xưởng VinaCore",
         WelcomeMessage: "Xin chào! Tôi là HccCareCopilot. Tôi hỗ trợ tra cứu cuộc gọi 72h, giải cứu No-Show, khảo sát VIN và chuẩn bị tạo lịch hẹn / khiếu nại / chiến dịch ZNS (luôn xác nhận trước khi ghi DB).",
         SuggestedPrompts:
         [

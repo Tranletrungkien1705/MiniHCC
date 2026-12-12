@@ -124,7 +124,7 @@ public sealed class HccAuthService
             FullName = req.FullName.Trim(),
             Phone = string.IsNullOrWhiteSpace(req.Phone) ? null : req.Phone.Trim(),
             Role = role,
-            DealerCode = string.IsNullOrWhiteSpace(req.DealerCode) ? "HYUNDAI_HN" : req.DealerCode.Trim(),
+            DealerCode = string.IsNullOrWhiteSpace(req.DealerCode) ? "VINACORE_HN" : req.DealerCode.Trim(),
             PasswordHash = HashPassword(req.Password),
             FlagActive = true,
             CreatedAtUtc = DateTimeOffset.UtcNow

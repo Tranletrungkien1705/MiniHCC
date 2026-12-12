@@ -21,7 +21,7 @@ const EXPORT_META = {
   },
   garage: {
     scope: 'garage',
-    title: 'Garage Xe & Thẻ Hội viên Hyundai',
+    title: 'Garage Xe & Thẻ Hội viên VinaCore',
     file: 'MiniHCC_GarageXeKhachHang'
   }
 };
@@ -35,7 +35,7 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
 
   const [memOpen, setMemOpen] = useState(false);
   const [memForm, setMemForm] = useState({
-    dlCodeRegis: 'HYUNDAI_HN',
+    dlCodeRegis: 'VINACORE_HN',
     customerName: '',
     customerPhoneNo: '',
     customerEmail: '',
@@ -43,10 +43,10 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
     provinceName: 'Hà Nội',
     carNo: '30K-778.99',
     vin: 'KMHJC81DXSU300777',
-    modelName: 'Hyundai Creta 1.5 Cao Cấp',
+    modelName: 'VinaCore CUV 1.5 Cao Cấp',
     consentProfileAndLogin: false,
     consentPreferencesAndAiHistory: false,
-    remark: 'Đăng ký qua cổng Zalo MiniApp Hyundai'
+    remark: 'Đăng ký qua cổng Zalo MiniApp VinaCore'
   });
   const [memConsentErr, setMemConsentErr] = useState(false);
   const [memApiErr, setMemApiErr] = useState('');
@@ -156,7 +156,7 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
     <div style={{ display: 'grid', gap: '14px' }}>
       <div className="hcc-section-header">
         <div>
-          <h2 className="hcc-section-title">Zalo MiniApp, Chiến dịch ZNS &amp; Thẻ Hội viên Hyundai</h2>
+          <h2 className="hcc-section-title">Zalo MiniApp, Chiến dịch ZNS &amp; Thẻ Hội viên VinaCore</h2>
           <p className="hcc-section-sub">
             Quản trị mẫu ZNS, phát hành chiến dịch OA/MiniApp, phê duyệt Hội viên (kèm NĐ 13/2023) &amp; Garage xe khách hàng
           </p>

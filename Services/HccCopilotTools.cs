@@ -160,7 +160,7 @@ public sealed class CreateAppointmentTool(IServiceScopeFactory scopeFactory) : I
 {
     public string Name => "create_appointment";
     public string DisplayName => "Đặt lịch hẹn xưởng dịch vụ";
-    public string Description => "Tạo mới lịch hẹn bảo dưỡng hoặc sửa chữa tại đại lý Hyundai.";
+    public string Description => "Tạo mới lịch hẹn bảo dưỡng hoặc sửa chữa tại đại lý VinaCore.";
     public CopilotAccessMode AccessMode => CopilotAccessMode.Mutating;
     public IReadOnlyList<string> AllowedRoles => ["Admin", "CareAgent", "ServiceAdvisor", "CSKH"];
     public IReadOnlyList<VinaCopilotParameter> Parameters =>
@@ -185,7 +185,7 @@ public sealed class CreateAppointmentTool(IServiceScopeFactory scopeFactory) : I
 
         var customerName = CopilotArgHelper.Str(arguments, "customerName", "name") ?? "Khách hàng Zalo MiniApp";
         var phone = CopilotArgHelper.Str(arguments, "phone", "customerPhone") ?? "0903888999";
-        var dealerCode = CopilotArgHelper.Str(arguments, "dealerCode") ?? "HYUNDAI_HN";
+        var dealerCode = CopilotArgHelper.Str(arguments, "dealerCode") ?? "VINACORE_HN";
         var dateStr = CopilotArgHelper.Str(arguments, "date");
         var aptTime = DateTimeOffset.TryParse(dateStr, out var parsedDate)
             ? parsedDate.AddHours(9)
@@ -199,7 +199,7 @@ public sealed class CreateAppointmentTool(IServiceScopeFactory scopeFactory) : I
             CustomerPhone: phone,
             PlateNo: "30K-889.26",
             VIN: $"KMHJC81DXSU{Random.Shared.Next(100300, 999999)}",
-            ModelName: "Hyundai Tucson 2.0 Turbo",
+            ModelName: "VinaCore SUV 2.0 Turbo",
             AppointmentRequest: CopilotArgHelper.Str(arguments, "query") ?? "Đặt lịch bảo dưỡng định kỳ qua Copilot",
             UserCodeOwner: actor.FullName,
             AppointmentSourceName: "HccCareCopilot"), ct);
@@ -239,7 +239,7 @@ public sealed class OpenComplaintTicketTool(IServiceScopeFactory scopeFactory) :
 
         var customerName = CopilotArgHelper.Str(arguments, "customerName", "name") ?? "Khách hàng phản ánh";
         var phone = CopilotArgHelper.Str(arguments, "phone", "customerPhone") ?? "0905666777";
-        var dealerCode = CopilotArgHelper.Str(arguments, "dealerCode") ?? "HYUNDAI_HN";
+        var dealerCode = CopilotArgHelper.Str(arguments, "dealerCode") ?? "VINACORE_HN";
         var desc = CopilotArgHelper.Str(arguments, "query", "description") ?? "Khách hàng phản ánh chất lượng dịch vụ cần xử lý khẩn";
 
         var (complaint, ticket) = await careSvc.CreateComplaintAsync(new CreateComplaintRequest(
@@ -248,7 +248,7 @@ public sealed class OpenComplaintTicketTool(IServiceScopeFactory scopeFactory) :
             CustomerPhone: phone,
             PlateNo: "30K-456.78",
             VIN: "KMHJC81DXSU100201",
-            ModelName: "Hyundai Santa Fe Hybrid 2026",
+            ModelName: "VinaCore SUV-D Hybrid 2026",
             ComplaintTagCode: "DV_SAU_SC",
             ComplaintLevelCode: "L2",
             ComplaintSourceName: "HccCareCopilot",

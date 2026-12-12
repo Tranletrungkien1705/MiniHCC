@@ -25,7 +25,7 @@ export default function AuthModal({
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState('CareAgent');
-  const [dealerCode, setDealerCode] = useState('HYUNDAI_HN');
+  const [dealerCode, setDealerCode] = useState('VINACORE_HN');
   const [consentTier1, setConsentTier1] = useState(false);
   const [consentTier2, setConsentTier2] = useState(false);
   const [showConsentErr, setShowConsentErr] = useState(false);

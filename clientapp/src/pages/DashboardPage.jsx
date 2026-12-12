@@ -149,7 +149,7 @@ export default function DashboardPage({ onNavigate, refreshKey }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '16px', minWidth: 0, maxWidth: '100%' }}>
       <VinaWorkflowMap
-        title="Luồng Chăm sóc Khách hàng Hyundai Care Center & Zalo MiniApp (7 Bước)"
+        title="Luồng Chăm sóc Khách hàng VinaCore Care Center & Zalo MiniApp (7 Bước)"
         subtitle="Từ Đồng bộ Xe VIN & Xưởng 3S → Gọi 72h → Khảo sát VIN → Giải cứu No-Show → Khiếu nại SLA → Zalo ZNS → Xếp hạng Đại lý."
         steps={workflowSteps}
         activeStepId={activeStepId}

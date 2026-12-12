@@ -44,8 +44,8 @@ public sealed class MstDealerLocation
 public sealed class MstCarModel
 {
     [Key] public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    [MaxLength(32)] public string TradeMarkCode { get; set; } = "HYUNDAI";
-    [MaxLength(64)] public string TradeMarkName { get; set; } = "Hyundai";
+    [MaxLength(32)] public string TradeMarkCode { get; set; } = "VINACORE";
+    [MaxLength(64)] public string TradeMarkName { get; set; } = "VinaCore";
     [MaxLength(32)] public string ModelCode { get; set; } = string.Empty;
     [MaxLength(120)] public string ModelName { get; set; } = string.Empty;
     [MaxLength(64)] public string Segment { get; set; } = "SUV";
@@ -134,7 +134,7 @@ public sealed class SerCustomerCar
     [MaxLength(32)] public string CustomerSourceCode { get; set; } = "ZALO_MINIAPP";
     [MaxLength(32)] public string PlateNo { get; set; } = string.Empty;
     [MaxLength(32)] public string VIN { get; set; } = string.Empty;
-    [MaxLength(32)] public string TradeMarkCode { get; set; } = "HYUNDAI";
+    [MaxLength(32)] public string TradeMarkCode { get; set; } = "VINACORE";
     [MaxLength(32)] public string ModelCode { get; set; } = string.Empty;
     [MaxLength(120)] public string ModelName { get; set; } = string.Empty;
     [MaxLength(64)] public string ColorName { get; set; } = string.Empty;
@@ -164,7 +164,7 @@ public sealed class ReqMemberRegister
     [MaxLength(32)] public string CarNo { get; set; } = string.Empty;
     [MaxLength(32)] public string VIN { get; set; } = string.Empty;
     [MaxLength(120)] public string ModelName { get; set; } = string.Empty;
-    [MaxLength(64)] public string TradeMarkName { get; set; } = "Hyundai";
+    [MaxLength(64)] public string TradeMarkName { get; set; } = "VinaCore";
     public bool ConsentProfileAndLogin { get; set; }
     public bool ConsentPreferencesAndAiHistory { get; set; }
     [MaxLength(32)] public string ConsentPolicyVersion { get; set; } = "2026.1";

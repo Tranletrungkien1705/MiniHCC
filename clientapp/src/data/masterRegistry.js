@@ -1,8 +1,8 @@
 export const MASTER_DEFINITIONS = {
   dealers: {
     key: 'dealers',
-    label: 'Đại lý Hyundai (MstDealer)',
-    shortLabel: 'Đại lý Hyundai',
+    label: 'Đại lý VinaCore (MstDealer)',
+    shortLabel: 'Đại lý VinaCore',
     idField: 'dealerCode',
     columns: [
       { key: 'dealerCode', header: 'Mã ĐL', nowrap: true },
@@ -41,7 +41,7 @@ export const MASTER_DEFINITIONS = {
     ],
     fields: [
       { name: 'dealerLocationCode', label: 'Mã Điểm bán hàng', required: true, createOnly: true },
-      { name: 'dealerCode', label: 'Mã Đại lý', required: true, defaultValue: 'HYUNDAI_HN' },
+      { name: 'dealerCode', label: 'Mã Đại lý', required: true, defaultValue: 'VINACORE_HN' },
       { name: 'dealerLocationName', label: 'Tên Điểm bán hàng', required: true },
       { name: 'dealerType', label: 'Loại chuẩn', type: 'select', options: ['3S', '2S', '1S'] },
       { name: 'dealerAddress', label: 'Địa chỉ chi tiết', required: true },
@@ -50,8 +50,8 @@ export const MASTER_DEFINITIONS = {
   },
   'car-models': {
     key: 'car-models',
-    label: 'Dòng xe Hyundai (MstCarModel)',
-    shortLabel: 'Dòng xe Hyundai',
+    label: 'Dòng xe VinaCore (MstCarModel)',
+    shortLabel: 'Dòng xe VinaCore',
     idField: 'modelCode',
     columns: [
       { key: 'modelCode', header: 'Mã Model', nowrap: true },
@@ -64,8 +64,8 @@ export const MASTER_DEFINITIONS = {
     fields: [
       { name: 'modelCode', label: 'Mã Model', required: true, createOnly: true },
       { name: 'modelName', label: 'Tên Dòng xe', required: true },
-      { name: 'tradeMarkCode', label: 'Mã Hiệu xe', defaultValue: 'HYUNDAI' },
-      { name: 'tradeMarkName', label: 'Tên Hiệu xe', defaultValue: 'Hyundai' },
+      { name: 'tradeMarkCode', label: 'Mã Hiệu xe', defaultValue: 'VINACORE' },
+      { name: 'tradeMarkName', label: 'Tên Hiệu xe', defaultValue: 'VinaCore' },
       { name: 'segment', label: 'Phân khúc', defaultValue: 'SUV' },
       { name: 'flagComplaint', label: 'Bật theo dõi Khiếu nại', type: 'checkbox', defaultValue: true },
       { name: 'flagActive', label: 'Đang hoạt động', type: 'checkbox', defaultValue: true }
