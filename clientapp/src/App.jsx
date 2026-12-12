@@ -184,7 +184,7 @@ function AppInner() {
       setSsoError(ssoErr);
       notify(`Đăng nhập tập trung MiniSSO chưa hoàn tất (${ssoErr}). Vui lòng bấm Đăng nhập MiniSSO để thử lại.`, true);
       params.delete('sso_error');
-      const clean = `${window.location.pathname}${params.toString() ? `?${params}` : ''}`;
+      const clean = `${window.location.pathname}${params.toString() ? `?${params}` : ''}${window.location.hash}`;
       window.history.replaceState({}, '', clean);
     }
   }, [notify]);
@@ -216,7 +216,7 @@ function AppInner() {
   }, []);
 
   const startSsoLogin = useCallback(() => {
-    const returnTo = `${window.location.pathname}${window.location.search}`;
+    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     const base = session?.ssoLoginUrl || '/api/auth/sso/login';
     window.location.assign(`${base}?returnTo=${encodeURIComponent(returnTo)}`);
   }, [session?.ssoLoginUrl]);
@@ -291,10 +291,36 @@ function AppInner() {
   const ssoAuthority = session.ssoAuthority || 'https://minisso-pw2f.onrender.com';
   const ssoRegisterUrl = session.ssoRegisterUrl || 'https://minisso-pw2f.onrender.com/register';
 
+  const ssoRetrying = Boolean(
+    ssoError &&
+      (() => {
+        try {
+          return sessionStorage.getItem('vc_sso_retried') !== '1';
+        } catch {
+          return false;
+        }
+      })()
+  );
+
   useEffect(() => {
-    if (session.checked && !isAuthenticated && !ssoError) {
-      startSsoLogin();
+    if (isAuthenticated) {
+      try { sessionStorage.removeItem('vc_sso_retried'); } catch {}
+      return;
     }
+    if (!session.checked) return;
+    if (!ssoError) {
+      startSsoLogin();
+      return;
+    }
+    try {
+      if (sessionStorage.getItem('vc_sso_retried') !== '1') {
+        const t = setTimeout(() => {
+          try { sessionStorage.setItem('vc_sso_retried', '1'); } catch {}
+          startSsoLogin();
+        }, 1200);
+        return () => clearTimeout(t);
+      }
+    } catch {}
   }, [session.checked, isAuthenticated, ssoError, startSsoLogin]);
 
   const renderPage = () => {
@@ -347,7 +373,7 @@ function AppInner() {
     return <DashboardPage onNavigate={setActiveKey} refreshKey={refreshKey} onNotify={notify} />;
   };
 
-  if (!session.checked || (!isAuthenticated && !ssoError)) {
+  if (!session.checked || (!isAuthenticated && (!ssoError || ssoRetrying))) {
     return (
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 20 }}>
         <div style={{ maxWidth: 420, width: '100%', textAlign: 'center', padding: 28, background: '#1e293b', color: '#f8fafc', borderRadius: 16, border: '1px solid rgba(148,163,184,0.25)' }}>
@@ -370,11 +396,8 @@ function AppInner() {
           </p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button type="button" className="vc-btn vc-btn-primary" onClick={startSsoLogin}>
-              Đăng nhập tập trung qua MiniSSO
+              Đăng nhập qua MiniSSO
             </button>
-            <a href={ssoRegisterUrl} className="vc-btn" style={{ textDecoration: 'none' }}>
-              Đăng ký tài khoản mới
-            </a>
           </div>
         </div>
       </div>
