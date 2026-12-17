@@ -219,14 +219,34 @@ public static class HccEndpoints
             return Results.Ok(list.OrderByDescending(x => x.CheckInDate).ToList());
         });
 
-        api.MapPatch("/ro-history/{id}/stage", async (string id, Dictionary<string, string> body, AppDbContext db, CancellationToken ct) =>
+        api.MapPatch("/ro-history/{id}/stage", async (string id, Dictionary<string, string>? body, AppDbContext db, CancellationToken ct) =>
         {
-            var ro = await db.SerRoStatusHistories.FirstOrDefaultAsync(x => x.RONo == id || x.Id == id, ct);
-            if (ro is null) return Results.NotFound();
-            ro.StageStatus = body.GetValueOrDefault("stageStatus", ro.StageStatus);
-            if (ro.StageStatus == "DaGiaoXe") ro.ActualDeliveryDate ??= DateTimeOffset.UtcNow;
-            await db.SaveChangesAsync(ct);
-            return Results.Ok(ro);
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                var ro = await db.SerRoStatusHistories.FirstOrDefaultAsync(x => x.RONo == id || x.Id == id, ct);
+                if (ro is null) return Results.NotFound();
+                var nextStage = body is not null && body.TryGetValue("stageStatus", out var st) && !string.IsNullOrWhiteSpace(st)
+                    ? st
+                    : ro.StageStatus;
+                ro.StageStatus = nextStage;
+                if (ro.StageStatus == "DaGiaoXe") ro.ActualDeliveryDate ??= DateTimeOffset.UtcNow;
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                    return Results.Ok(ro);
+                }
+                catch (DbUpdateException) when (attempt < 2)
+                {
+                    db.ChangeTracker.Clear();
+                    await Task.Delay(60 * (attempt + 1), ct);
+                }
+                catch (Microsoft.Data.Sqlite.SqliteException) when (attempt < 2)
+                {
+                    db.ChangeTracker.Clear();
+                    await Task.Delay(60 * (attempt + 1), ct);
+                }
+            }
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         });
 
         // --- Complaints, eTickets, Voice Callbacks ---

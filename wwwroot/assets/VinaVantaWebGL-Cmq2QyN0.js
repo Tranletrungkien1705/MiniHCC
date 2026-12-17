@@ -1,4 +1,4 @@
-import{n as e,r as t,t as n}from"./index-B0unqF3y.js";var r=t(e(),1),i=n(),a=`
+import{n as e,r as t,t as n}from"./index-DWT2l6PZ.js";var r=t(e(),1),i=n(),a=`
 attribute vec2 a_pos;
 varying vec2 v_uv;
 void main() {
