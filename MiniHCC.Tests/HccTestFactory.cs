@@ -29,9 +29,9 @@ public sealed class HccTestFactory : WebApplicationFactory<Program>
             {
                 if (File.Exists(_dbPath)) File.Delete(_dbPath);
             }
-            catch
+            catch (Exception ex)
             {
-                // best effort cleanup
+                Console.Error.WriteLine($"[MiniHCC.Tests] HccTestFactory temp DB cleanup skipped: {ex.Message}");
             }
         }
     }

@@ -65,7 +65,7 @@ public sealed class ListDue72hCallsTool(IServiceScopeFactory scopeFactory) : IVi
             q = q.Where(x => x.DealerCode.Contains(dealerCode));
         }
 
-        var rows = (await q.ToListAsync(ct)).OrderBy(x => x.ActualDeliveryDTimeUtc).Take(8).ToList();
+        var rows = (await q.AsNoTracking().ToListAsync(ct)).OrderBy(x => x.ActualDeliveryDTimeUtc).Take(8).ToList();
         if (rows.Count == 0)
         {
             rows = (await db.HccCusCare72hs.AsNoTracking().ToListAsync(ct)).OrderByDescending(x => x.ActualDeliveryDTimeUtc).Take(6).ToList();

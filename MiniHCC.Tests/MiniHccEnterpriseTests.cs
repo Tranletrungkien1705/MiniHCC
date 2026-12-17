@@ -584,15 +584,23 @@ public sealed class MiniHccEnterpriseTests
         // 1. Unauthenticated /api/auth/session
         var guestSess = await noRedirectClient.GetFromJsonAsync<JsonElement>("/api/auth/session");
         Assert.False(guestSess.GetProperty("authenticated").GetBoolean());
-        Assert.Equal("/api/auth/sso/login", guestSess.GetProperty("ssoLoginUrl").GetString());
+        Assert.Equal("/sso-signin", guestSess.GetProperty("ssoLoginUrl").GetString());
         Assert.Contains("/register", guestSess.GetProperty("ssoRegisterUrl").GetString());
 
-        // 2. /api/auth/sso/login redirects cleanly with PKCE + vinacore-fleet-sso
+        // 2. /api/auth/sso/login redirects to Edge SSO Broker check + /sso-signin?checked=1 renders same-origin login
         var ssoRedirect = await noRedirectClient.GetAsync("/api/auth/sso/login?returnTo=%2Fcare72h");
         Assert.Equal(HttpStatusCode.Redirect, ssoRedirect.StatusCode);
         var location = ssoRedirect.Headers.Location?.ToString() ?? "";
-        Assert.Contains("client_id=vinacore-fleet-sso", location);
-        Assert.Contains("code_challenge_method=S256", location);
+        Assert.Contains("/edge/sso/check", location);
+        Assert.Contains("returnTo=%2Fcare72h", location);
+
+        var signInResp = await noRedirectClient.GetAsync("/sso-signin?checked=1&returnTo=%2Fcare72h");
+        Assert.Equal(HttpStatusCode.OK, signInResp.StatusCode);
+        Assert.Equal("text/html", signInResp.Content.Headers.ContentType?.MediaType);
+        var signInHtml = await signInResp.Content.ReadAsStringAsync();
+        Assert.Contains("VinaCore Cloud SSO", signInHtml);
+        Assert.Contains("/api/auth/sso/direct-login", signInHtml);
+        Assert.Contains("\"/care72h\"", signInHtml);
 
         // 3. Local JWT works seamlessly via MultiJwt scheme on /api/auth/session
         var token = await LoginAsAsync(noRedirectClient, "care72h@vinahcc.vn");
@@ -607,6 +615,6 @@ public sealed class MiniHccEnterpriseTests
         Assert.Equal(HttpStatusCode.OK, logoutResp.StatusCode);
         var logoutDoc = await logoutResp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
         Assert.True(logoutDoc.GetProperty("ok").GetBoolean());
-        Assert.Contains("/oauth/logout", logoutDoc.GetProperty("ssoLogoutUrl").GetString());
+        Assert.Contains("/edge/sso/logout", logoutDoc.GetProperty("ssoLogoutUrl").GetString());
     }
 }

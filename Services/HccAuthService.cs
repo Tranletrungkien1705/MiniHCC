@@ -160,6 +160,7 @@ public sealed class HccAuthService
         var claims = new List<Claim>
         {
             new("sub", user.Id),
+            new("sid", Guid.NewGuid().ToString("N")),
             new(ClaimTypes.NameIdentifier, user.Id),
             new("email", user.Email),
             new(ClaimTypes.Email, user.Email),

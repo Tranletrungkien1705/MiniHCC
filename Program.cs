@@ -92,7 +92,10 @@ builder.Services.AddAuthentication(options =>
                     return "LocalJwt";
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[MiniHCC] ForwardDefaultSelector JWT parse fallback: {ex.GetType().Name}");
+            }
         }
         return "MiniSsoJwt";
     };
