@@ -25,7 +25,9 @@ function getGarageFirstThumb(vin, plateNo, modelName) {
     const raw = window.localStorage.getItem(`minihcc_vin_media_${vin}`) || '';
     const first = raw.split(MEDIA_URL_SPLIT_RE).map((s) => s.trim()).find((u) => u && !/^data:(video|application\/pdf)/i.test(u) && !/\.(mp4|webm|pdf)(?:[?#].*)?$/i.test(u));
     if (first) return first;
-  } catch {}
+  } catch (e) {
+    console.warn('Không thể đọc ảnh xe từ localStorage:', e);
+  }
   return buildHccCarSvg(plateNo, modelName);
 }
 

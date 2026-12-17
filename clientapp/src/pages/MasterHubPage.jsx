@@ -184,9 +184,13 @@ export default function MasterHubPage({ entityKey, refreshKey, onNotify }) {
                         disabled={disabled}
                         onChange={(e) => setFormState({ ...formState, [f.name]: e.target.value })}
                       >
-                        {(f.options || []).map((op) => (
-                          <option key={op} value={op}>{op}</option>
-                        ))}
+                        {(f.options || []).length === 0 ? (
+                          <option value="">— Không có lựa chọn —</option>
+                        ) : (
+                          (f.options || []).map((op) => (
+                            <option key={op} value={op}>{op}</option>
+                          ))
+                        )}
                       </select>
                     </div>
                   );

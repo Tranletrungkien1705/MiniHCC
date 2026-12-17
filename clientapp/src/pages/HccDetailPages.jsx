@@ -663,6 +663,21 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
   const [complaints, setComplaints] = useState([]);
   const [reminders, setReminders] = useState([]);
   const [careCars, setCareCars] = useState([]);
+  const [mediaUrls, setMediaUrls] = useState(() => {
+    try { return window.localStorage.getItem(`minihcc_vin_media_${vin}`) || ''; }
+    catch (err) { console.warn('Đọc media xe từ localStorage thất bại:', err); return ''; }
+  });
+  const [mediaDraft, setMediaDraft] = useState('');
+
+  useEffect(() => {
+    try {
+      setMediaUrls(window.localStorage.getItem(`minihcc_vin_media_${vin}`) || '');
+    } catch (err) {
+      console.warn('Đồng bộ media xe theo VIN từ localStorage thất bại:', err);
+      setMediaUrls('');
+    }
+    setMediaDraft('');
+  }, [vin]);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -829,11 +844,6 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
     );
   }
 
-  const [mediaUrls, setMediaUrls] = useState(() => {
-    try { return window.localStorage.getItem(`minihcc_vin_media_${vin}`) || ''; } catch { return ''; }
-  });
-  const [mediaDraft, setMediaDraft] = useState('');
-
   const avgNps = vinSurveys.length
     ? (vinSurveys.reduce((s, x) => s + Number(x.npsScore || x.ratingVehicle || 0), 0) / vinSurveys.length).toFixed(1)
     : '—';
@@ -846,7 +856,10 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
     try {
       if (joined) window.localStorage.setItem(`minihcc_vin_media_${vin}`, joined);
       else window.localStorage.removeItem(`minihcc_vin_media_${vin}`);
-    } catch {}
+    } catch (e) {
+      console.warn('Lưu media xe vào localStorage thất bại:', e);
+      onNotify?.('Không thể lưu danh sách ảnh xe vào bộ nhớ trình duyệt.', true);
+    }
   };
 
   return (

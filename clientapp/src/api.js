@@ -49,8 +49,8 @@ export async function apiFetch(path, options = {}) {
     try {
       const err = await res.json();
       message = err.message || err.error || message;
-    } catch {
-      // ignore JSON parse failure
+    } catch (e) {
+      console.warn('Không phân tích được JSON lỗi từ phản hồi API:', e);
     }
     throw new Error(message);
   }
@@ -89,8 +89,8 @@ export async function downloadFile(url, fallbackName, options = {}) {
     try {
       const err = await res.json();
       if (err?.message || err?.error) message = err.message || err.error;
-    } catch {
-      // ignore
+    } catch (e) {
+      console.warn('Không phân tích được JSON lỗi khi tải tệp:', e);
     }
     throw new Error(message);
   }

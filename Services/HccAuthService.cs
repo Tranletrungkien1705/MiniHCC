@@ -21,9 +21,9 @@ public sealed class HccAuthService
     {
         _db = db;
         _consentStore = consentStore;
-        _jwtSecret = Environment.GetEnvironmentVariable("JWT_SIGNING_KEY")
+        _jwtSecret = config["Jwt:Secret"]
+            ?? Environment.GetEnvironmentVariable("JWT_SIGNING_KEY")
             ?? Environment.GetEnvironmentVariable("JWT_SECRET")
-            ?? config["Jwt:Secret"]
             ?? throw new InvalidOperationException("JWT_SIGNING_KEY or JWT_SECRET must be configured.");
     }
 

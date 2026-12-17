@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using MiniHCC.Data;
@@ -11,7 +12,7 @@ public static class MasterEndpoints
 
     public static IEndpointRouteBuilder MapMasterEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/masters");
+        var group = app.MapGroup("/api/masters").RequireAuthorization();
 
         group.MapGet("/{entity}", async (string entity, AppDbContext db, CancellationToken ct) =>
         {
@@ -31,8 +32,11 @@ public static class MasterEndpoints
             };
         });
 
-        group.MapPost("/{entity}", async (string entity, JsonElement body, AppDbContext db, CancellationToken ct) =>
+        group.MapPost("/{entity}", async (string entity, JsonElement body, HttpContext http, AppDbContext db, CancellationToken ct) =>
         {
+            if (http.User.IsInRole("Guest")) return Results.Forbid();
+            if (entity.Equals("sys-configs", StringComparison.OrdinalIgnoreCase) && !HasMasterAdminRole(http.User))
+                return Results.Forbid();
             switch (entity.ToLowerInvariant())
             {
                 case "dealers": return await SaveNew(db, db.MstDealers, Deserialize<MstDealer>(body), x => x.Id = NewId(x.Id), ct);
@@ -47,10 +51,13 @@ public static class MasterEndpoints
                 case "sys-configs": return await SaveNew(db, db.MstSysConfigs, Deserialize<MstSysConfig>(body), x => x.Id = NewId(x.Id), ct);
                 default: return Results.NotFound();
             }
-        });
+        }).RequireAuthorization();
 
-        group.MapPut("/{entity}/{id}", async (string entity, string id, JsonElement body, AppDbContext db, CancellationToken ct) =>
+        group.MapPut("/{entity}/{id}", async (string entity, string id, JsonElement body, HttpContext http, AppDbContext db, CancellationToken ct) =>
         {
+            if (http.User.IsInRole("Guest")) return Results.Forbid();
+            if (entity.Equals("sys-configs", StringComparison.OrdinalIgnoreCase) && !HasMasterAdminRole(http.User))
+                return Results.Forbid();
             switch (entity.ToLowerInvariant())
             {
                 case "dealers":
@@ -155,10 +162,11 @@ public static class MasterEndpoints
                 }
                 default: return Results.NotFound();
             }
-        });
+        }).RequireAuthorization();
 
-        group.MapDelete("/{entity}/{id}", async (string entity, string id, AppDbContext db, CancellationToken ct) =>
+        group.MapDelete("/{entity}/{id}", async (string entity, string id, HttpContext http, AppDbContext db, CancellationToken ct) =>
         {
+            if (!HasMasterAdminRole(http.User)) return Results.Forbid();
             switch (entity.ToLowerInvariant())
             {
                 case "dealers": return await RemoveBy(db, db.MstDealers, x => x.Id == id || x.DealerCode == id, ct);
@@ -173,10 +181,15 @@ public static class MasterEndpoints
                 case "sys-configs": return await RemoveBy(db, db.MstSysConfigs, x => x.Id == id || x.ConfigKey == id, ct);
                 default: return Results.NotFound();
             }
-        });
+        }).RequireAuthorization();
 
         return app;
     }
+
+    private static bool HasMasterAdminRole(ClaimsPrincipal user) =>
+        user.FindAll(ClaimTypes.Role).Concat(user.FindAll("role"))
+            .Any(c => c.Value.Equals("Admin", StringComparison.OrdinalIgnoreCase)
+                   || c.Value.Equals("DealerManager", StringComparison.OrdinalIgnoreCase));
 
     private static string NewId(string? id) => string.IsNullOrWhiteSpace(id) ? Guid.NewGuid().ToString("N") : id;
 

@@ -23,10 +23,14 @@ var builder = WebApplication.CreateBuilder(args);
 var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
 builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
-var rawConn = Environment.GetEnvironmentVariable("CONNECTION_STRING")
-    ?? Environment.GetEnvironmentVariable("DATABASE_URL")
-    ?? builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Data Source=minihcc.db";
+var rawConn = builder.Environment.IsEnvironment("Testing")
+    ? (builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? Environment.GetEnvironmentVariable("CONNECTION_STRING")
+        ?? "Data Source=minihcc.db")
+    : (Environment.GetEnvironmentVariable("CONNECTION_STRING")
+        ?? Environment.GetEnvironmentVariable("DATABASE_URL")
+        ?? builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? "Data Source=minihcc.db");
 
 var isPostgres = VinaDbUtil.IsPostgreSql(rawConn);
 var resolvedConn = isPostgres ? VinaDbUtil.ToNpgsql(rawConn) : rawConn;
@@ -39,9 +43,9 @@ builder.Services.AddDbContext<AppDbContext>(opts =>
 
 builder.Services.AddHttpClient();
 
-var jwtSecret = Environment.GetEnvironmentVariable("JWT_SIGNING_KEY")
-    ?? Environment.GetEnvironmentVariable("JWT_SECRET")
-    ?? builder.Configuration["Jwt:Secret"];
+var jwtSecret = builder.Configuration["Jwt:Secret"]
+    ?? Environment.GetEnvironmentVariable("JWT_SIGNING_KEY")
+    ?? Environment.GetEnvironmentVariable("JWT_SECRET");
 if (string.IsNullOrWhiteSpace(jwtSecret))
 {
     if (builder.Environment.IsProduction())
@@ -50,9 +54,9 @@ if (string.IsNullOrWhiteSpace(jwtSecret))
     }
     jwtSecret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
     Console.Error.WriteLine("[WARN] JWT_SIGNING_KEY not set: generated an ephemeral random 32-byte key (dev/test only). Tokens are invalid after restart.");
+    // HccAuthService (token issuer) reads JWT_SECRET when Jwt:Secret is not set; publish the resolved key so issuer and validator match.
+    Environment.SetEnvironmentVariable("JWT_SECRET", jwtSecret);
 }
-// HccAuthService (token issuer) reads JWT_SECRET first; publish the resolved key so issuer and validator always match.
-Environment.SetEnvironmentVariable("JWT_SECRET", jwtSecret);
 var signingKey = new SymmetricSecurityKey(SHA256.HashData(Encoding.UTF8.GetBytes(jwtSecret)));
 
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso-pw2f.onrender.com";

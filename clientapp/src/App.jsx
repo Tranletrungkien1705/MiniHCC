@@ -147,8 +147,9 @@ function AppInner() {
         setSession((prev) => ({ ...prev, ...data, checked: true }));
         return data;
       }
-    } catch {
-      // ignore network error on fallback
+    } catch (e) {
+      console.warn('Kiểm tra phiên đăng nhập /api/auth/session thất bại:', e);
+      notify('Không thể kết nối máy chủ kiểm tra phiên đăng nhập.', true);
     }
     const fallback = { ...DEFAULT_SESSION, checked: true };
     setSession(fallback);
@@ -205,8 +206,9 @@ function AppInner() {
       const res = await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
       const data = await res.json().catch(() => ({}));
       ssoLogoutUrl = data?.ssoLogoutUrl || null;
-    } catch {
-      // ignore
+    } catch (e) {
+      console.warn('Đăng xuất máy chủ thất bại:', e);
+      notify('Không thể kết nối máy chủ khi đăng xuất, đã xóa phiên cục bộ.', true);
     }
     saveAuth('', null);
     setAuth({ token: '', user: null });
@@ -306,7 +308,11 @@ function AppInner() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      try { sessionStorage.removeItem('vc_sso_retried'); } catch {}
+      try {
+        sessionStorage.removeItem('vc_sso_retried');
+      } catch (e) {
+        console.warn('Không thể xóa cờ vc_sso_retried:', e);
+      }
       return;
     }
     if (!session.checked) return;
@@ -317,12 +323,18 @@ function AppInner() {
     try {
       if (sessionStorage.getItem('vc_sso_retried') !== '1') {
         const t = setTimeout(() => {
-          try { sessionStorage.setItem('vc_sso_retried', '1'); } catch {}
+          try {
+            sessionStorage.setItem('vc_sso_retried', '1');
+          } catch (e) {
+            console.warn('Không thể lưu cờ vc_sso_retried:', e);
+          }
           startSsoLogin();
         }, 1200);
         return () => clearTimeout(t);
       }
-    } catch {}
+    } catch (e) {
+      console.warn('Không thể đọc sessionStorage cho SSO retry:', e);
+    }
   }, [session.checked, isAuthenticated, ssoError, startSsoLogin]);
 
   const renderPage = () => {
