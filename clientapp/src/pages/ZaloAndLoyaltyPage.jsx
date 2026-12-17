@@ -3,6 +3,32 @@ import { VinaConsentCheckbox, VinaDataGrid, useVinaPageExport, validateVinaConse
 import { apiFetch, downloadFile } from '../api';
 import HccModal from '../components/HccModal';
 
+const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i;
+
+function buildHccCarSvg(plate = 'XE', model = 'VinaCore') {
+  const safePlate = String(plate || 'XE').slice(0, 14).replace(/[<>&"']/g, '');
+  const safeModel = String(model || '3S').slice(0, 16).replace(/[<>&"']/g, '');
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 72">` +
+    `<rect width="120" height="72" rx="8" fill="#f1f5f9"/>` +
+    `<path d="M18 46 L28 28 Q36 20 52 20 L78 20 Q92 20 100 32 L106 46 Z" fill="#00703c"/>` +
+    `<rect x="14" y="44" width="92" height="8" rx="3" fill="#005a30"/>` +
+    `<circle cx="34" cy="54" r="7" fill="#0f172a"/><circle cx="86" cy="54" r="7" fill="#0f172a"/>` +
+    `<text x="60" y="13" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="700" fill="#0f172a">${safePlate}</text>` +
+    `<text x="60" y="67" text-anchor="middle" font-family="Arial,sans-serif" font-size="7.5" fill="#475569">${safeModel}</text>` +
+    `</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function getGarageFirstThumb(vin, plateNo, modelName) {
+  try {
+    const raw = window.localStorage.getItem(`minihcc_vin_media_${vin}`) || '';
+    const first = raw.split(MEDIA_URL_SPLIT_RE).map((s) => s.trim()).find((u) => u && !/^data:(video|application\/pdf)/i.test(u) && !/\.(mp4|webm|pdf)(?:[?#].*)?$/i.test(u));
+    if (first) return first;
+  } catch {}
+  return buildHccCarSvg(plateNo, modelName);
+}
+
 const EXPORT_META = {
   'zalo-campaigns': {
     scope: 'zalo-campaigns',
@@ -272,6 +298,22 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
             rowKey={(r) => r.vin}
             onRowClick={(row) => onOpenVehicle?.(row.vin)}
             columns={[
+              {
+                key: '_thumb',
+                header: 'Ảnh xe',
+                nowrap: true,
+                render: (_, row) => {
+                  const fallback = buildHccCarSvg(row.plateNo, row.modelName);
+                  return (
+                    <img
+                      src={getGarageFirstThumb(row.vin, row.plateNo, row.modelName)}
+                      alt={row.plateNo || row.vin}
+                      style={{ width: 52, height: 34, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', display: 'block' }}
+                      onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = fallback; }}
+                    />
+                  );
+                }
+              },
               { key: 'customerCode', header: 'Mã KH', nowrap: true },
               { key: 'customerName', header: 'Chủ xe' },
               { key: 'customerPhone', header: 'SĐT', nowrap: true },

@@ -81,7 +81,11 @@ export default function DashboardPage({ onNavigate, refreshKey }) {
       count: pending72h > 0 ? pending72h : (d.total72hQueue ?? 0),
       countLabel: pending72h > 0 ? 'chờ gọi' : 'hồ sơ',
       status: pending72h > 0 ? 'warn' : 'ok',
-      navKey: 'care72h'
+      navKey: 'care72h',
+      passLabel: 'CSAT Đạt → Khảo sát VIN',
+      passRoute: 'vin-survey',
+      failLabel: 'CSAT Thấp → Tạo Khiếu nại',
+      failRoute: 'complaints'
     },
     {
       id: 'hcc-b3-vin',
@@ -105,7 +109,11 @@ export default function DashboardPage({ onNavigate, refreshKey }) {
       count: unrescuedNoShows > 0 ? unrescuedNoShows : (d.totalNoShows ?? 0),
       countLabel: unrescuedNoShows > 0 ? 'cần cứu' : 'No-Show',
       status: unrescuedNoShows > 0 ? 'warn' : 'ok',
-      navKey: 'noshows'
+      navKey: 'noshows',
+      passLabel: 'Đặt lại OK → Lịch hẹn 3S',
+      passRoute: 'appointments',
+      failLabel: 'Khách từ chối → Callback',
+      failRoute: 'callbacks'
     },
     {
       id: 'hcc-b5-complaint',
@@ -117,7 +125,11 @@ export default function DashboardPage({ onNavigate, refreshKey }) {
       count: openComplaints,
       countLabel: 'đang mở',
       status: Number(d.slaBreachedComplaints || 0) > 0 ? 'danger' : openComplaints > 0 ? 'warn' : 'ok',
-      navKey: 'complaints'
+      navKey: 'complaints',
+      passLabel: 'Đã đóng SLA → Xếp hạng CSAT',
+      passRoute: 'reports',
+      failLabel: 'Quá hạn SLA → Mở eTicket',
+      failRoute: 'tickets'
     },
     {
       id: 'hcc-b6-zalo',
@@ -155,7 +167,8 @@ export default function DashboardPage({ onNavigate, refreshKey }) {
         activeStepId={activeStepId}
         onSelectStep={(step) => {
           setActiveStepId(step.id);
-          if (step?.navKey) onNavigate?.(step.navKey);
+          const target = step?.route || step?.navKey;
+          if (target) onNavigate?.(target);
         }}
       />
 

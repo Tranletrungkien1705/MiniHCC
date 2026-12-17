@@ -2,6 +2,37 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { VinaDataGrid, useVinaPageExport } from '../vinacore-ui';
 import { apiFetch, exportCurrentTable } from '../api';
 
+const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i;
+
+function splitHccMediaUrls(raw) {
+  return String(raw || '')
+    .split(MEDIA_URL_SPLIT_RE)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function classifyHccMedia(url) {
+  const u = String(url || '').trim();
+  if (/^data:video\//i.test(u) || /\.(mp4|webm|ogg|mov)(?:[?#].*)?$/i.test(u)) return 'video';
+  if (/^data:application\/pdf/i.test(u) || /\.pdf(?:[?#].*)?$/i.test(u)) return 'pdf';
+  return 'image';
+}
+
+function buildHccVehicleSvg(plate = 'XE', model = 'VinaCore') {
+  const safePlate = String(plate || 'XE').slice(0, 14).replace(/[<>&"']/g, '');
+  const safeModel = String(model || '3S').slice(0, 16).replace(/[<>&"']/g, '');
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 84">` +
+    `<rect width="140" height="84" rx="8" fill="#f1f5f9"/>` +
+    `<path d="M22 54 L34 32 Q42 22 60 22 L92 22 Q108 22 118 36 L124 54 Z" fill="#00703c"/>` +
+    `<rect x="16" y="52" width="108" height="9" rx="3" fill="#005a30"/>` +
+    `<circle cx="40" cy="63" r="8" fill="#0f172a"/><circle cx="100" cy="63" r="8" fill="#0f172a"/>` +
+    `<text x="70" y="14" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#0f172a">${safePlate}</text>` +
+    `<text x="70" y="78" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" fill="#475569">${safeModel}</text>` +
+    `</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 const COMP_STATUS = {
   P: { text: 'Mới tiếp nhận', cls: 'hcc-badge-danger', step: 0 },
   A1: { text: 'Đại lý đang xử lý', cls: 'hcc-badge-warn', step: 1 },
@@ -798,28 +829,52 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
     );
   }
 
+  const [mediaUrls, setMediaUrls] = useState(() => {
+    try { return window.localStorage.getItem(`minihcc_vin_media_${vin}`) || ''; } catch { return ''; }
+  });
+  const [mediaDraft, setMediaDraft] = useState('');
+
   const avgNps = vinSurveys.length
     ? (vinSurveys.reduce((s, x) => s + Number(x.npsScore || x.ratingVehicle || 0), 0) / vinSurveys.length).toFixed(1)
     : '—';
 
+  const fallbackCarImg = buildHccVehicleSvg(vehicle.plateNo, vehicle.modelName);
+  const mediaList = splitHccMediaUrls(mediaUrls);
+  const saveMediaList = (nextList) => {
+    const joined = nextList.join('\n');
+    setMediaUrls(joined);
+    try {
+      if (joined) window.localStorage.setItem(`minihcc_vin_media_${vin}`, joined);
+      else window.localStorage.removeItem(`minihcc_vin_media_${vin}`);
+    } catch {}
+  };
+
   return (
     <div style={{ display: 'grid', gap: '14px' }}>
       <div className="vc-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
-        <div style={{ display: 'grid', gap: '6px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <button type="button" className="vc-btn" onClick={() => onBack?.('garage')}>
-              ← Garage Xe &amp; Xưởng
-            </button>
-            <span className="hcc-badge hcc-badge-ok">{vehicle.cardTypeUse || 'Hội viên'}</span>
-            {vehicle.memberNo ? <span className="hcc-badge hcc-badge-info">Thẻ: {vehicle.memberNo}</span> : null}
-            {complaints.length > 0 ? <span className="hcc-badge hcc-badge-danger">{complaints.length} khiếu nại</span> : null}
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <img
+            src={mediaList.find((u) => classifyHccMedia(u) === 'image') || fallbackCarImg}
+            alt={vehicle.plateNo || vehicle.vin}
+            style={{ width: 84, height: 52, objectFit: 'cover', borderRadius: 8, border: '1px solid #cbd5e1', flexShrink: 0 }}
+            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = fallbackCarImg; }}
+          />
+          <div style={{ display: 'grid', gap: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button type="button" className="vc-btn" onClick={() => onBack?.('garage')}>
+                ← Garage Xe &amp; Xưởng
+              </button>
+              <span className="hcc-badge hcc-badge-ok">{vehicle.cardTypeUse || 'Hội viên'}</span>
+              {vehicle.memberNo ? <span className="hcc-badge hcc-badge-info">Thẻ: {vehicle.memberNo}</span> : null}
+              {complaints.length > 0 ? <span className="hcc-badge hcc-badge-danger">{complaints.length} khiếu nại</span> : null}
+            </div>
+            <h2 className="hcc-section-title" style={{ margin: '2px 0 0' }}>
+              Hồ sơ Xe 360°: {vehicle.plateNo} · {vehicle.modelName}
+            </h2>
+            <p className="hcc-section-sub" style={{ margin: 0 }}>
+              VIN: <strong>{vehicle.vin}</strong> · Chủ xe: {vehicle.customerName} ({vehicle.customerPhone})
+            </p>
           </div>
-          <h2 className="hcc-section-title" style={{ margin: '2px 0 0' }}>
-            Hồ sơ Xe 360°: {vehicle.plateNo} · {vehicle.modelName}
-          </h2>
-          <p className="hcc-section-sub" style={{ margin: 0 }}>
-            VIN: <strong>{vehicle.vin}</strong> · Chủ xe: {vehicle.customerName} ({vehicle.customerPhone})
-          </p>
         </div>
       </div>
 
@@ -867,6 +922,68 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
                 { k: 'Đại lý quản lý', v: vehicle.dealerName !== '—' ? vehicle.dealerName : vehicle.dealerCode }
               ]}
             />
+          </div>
+          <div className="vc-card" style={{ display: 'grid', gap: '10px' }}>
+            <h3 style={{ margin: 0, fontSize: '15px', color: '#0c1f3f' }}>Ảnh, Video Kiểm tra Xưởng &amp; Tài liệu PDF Xe</h3>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <input
+                type="text"
+                style={{ flex: 1, minWidth: '210px', padding: '7px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                value={mediaDraft}
+                onChange={(e) => setMediaDraft(e.target.value)}
+                placeholder="Dán URL Ảnh / Video / PDF hoặc data: URI..."
+              />
+              <button
+                type="button"
+                className="vc-btn"
+                onClick={() => {
+                  const parts = splitHccMediaUrls(mediaDraft);
+                  if (!parts.length) return;
+                  saveMediaList([...mediaList, ...parts.filter((p) => !mediaList.includes(p))]);
+                  setMediaDraft('');
+                }}
+              >
+                + Thêm URL
+              </button>
+              <input
+                type="file"
+                accept="image/*,video/*,application/pdf"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!f) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const dataUrl = String(reader.result || '');
+                    if (dataUrl) saveMediaList([...mediaList, dataUrl]);
+                  };
+                  reader.readAsDataURL(f);
+                }}
+              />
+              {mediaList.length > 0 && (
+                <button type="button" className="vc-btn" onClick={() => saveMediaList([])}>Xóa media</button>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+              {(mediaList.length > 0 ? mediaList : [fallbackCarImg]).map((url, idx) => {
+                const kind = classifyHccMedia(url);
+                if (kind === 'video') {
+                  return <video key={`${idx}-v`} src={url} controls preload="metadata" style={{ width: 230, maxHeight: 140, borderRadius: 8, border: '1px solid #cbd5e1', background: '#0f172a' }} />;
+                }
+                if (kind === 'pdf') {
+                  return <a key={`${idx}-p`} href={url} target="_blank" rel="noopener noreferrer" className="vc-btn">Tài liệu PDF #{idx + 1} ↗</a>;
+                }
+                return (
+                  <img
+                    key={`${idx}-i`}
+                    src={url}
+                    alt={vehicle.plateNo || vehicle.vin}
+                    style={{ width: 92, height: 58, objectFit: 'cover', borderRadius: 8, border: '1px solid #cbd5e1', display: 'block' }}
+                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = fallbackCarImg; }}
+                  />
+                );
+              })}
+            </div>
           </div>
           <div className="vc-card" style={{ display: 'grid', gap: '10px' }}>
             <h3 style={{ margin: 0, fontSize: '15px', color: '#0c1f3f' }}>
