@@ -327,33 +327,36 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
     // --- Appointments & No-Show Rescue ---
     public async Task<HccAppointment> CreateAppointmentAsync(CreateAppointmentRequest req, CancellationToken ct = default)
     {
+        var dealerCode = (req.DealerCode ?? string.Empty).Trim();
+        var appointmentType = (req.AppointmentType ?? string.Empty).Trim();
+
         var dealerName = await db.MstDealers.AsNoTracking()
-            .Where(d => d.DealerCode == req.DealerCode)
+            .Where(d => d.DealerCode == dealerCode)
             .Select(d => d.DealerName)
-            .FirstOrDefaultAsync(ct) ?? req.DealerCode;
+            .FirstOrDefaultAsync(ct) ?? dealerCode;
 
         var typeName = await db.MstAppointmentTypes.AsNoTracking()
-            .Where(t => t.AppointmentType == req.AppointmentType)
+            .Where(t => t.AppointmentType == appointmentType)
             .Select(t => t.AppointmentTypeName)
-            .FirstOrDefaultAsync(ct) ?? req.AppointmentType;
+            .FirstOrDefaultAsync(ct) ?? appointmentType;
 
         var apt = new HccAppointment
         {
             AppointmentCodeSys = $"APT-{DateTime.UtcNow:yyMMdd}-{Random.Shared.Next(100, 999)}",
-            DealerCode = req.DealerCode,
+            DealerCode = dealerCode,
             DealerName = dealerName,
-            AppointmentType = req.AppointmentType,
+            AppointmentType = appointmentType,
             AppointmentTypeName = typeName,
             AppointmentDTimeUtc = req.AppointmentDTimeUtc,
             AppointmentStatus = "C",
             UserCodeOwner = string.IsNullOrWhiteSpace(req.UserCodeOwner) ? "CVDV Lê Đức Thịnh" : req.UserCodeOwner.Trim(),
             AppointmentSourceName = string.IsNullOrWhiteSpace(req.AppointmentSourceName) ? "Zalo MiniApp" : req.AppointmentSourceName.Trim(),
-            CustomerName = req.CustomerName.Trim(),
-            CustomerPhone = req.CustomerPhone.Trim(),
-            PlateNo = req.PlateNo.Trim().ToUpperInvariant(),
-            VIN = req.VIN.Trim().ToUpperInvariant(),
-            ModelName = req.ModelName.Trim(),
-            AppointmentRequest = req.AppointmentRequest,
+            CustomerName = (req.CustomerName ?? string.Empty).Trim(),
+            CustomerPhone = (req.CustomerPhone ?? string.Empty).Trim(),
+            PlateNo = (req.PlateNo ?? string.Empty).Trim().ToUpperInvariant(),
+            VIN = (req.VIN ?? string.Empty).Trim().ToUpperInvariant(),
+            ModelName = (req.ModelName ?? string.Empty).Trim(),
+            AppointmentRequest = (req.AppointmentRequest ?? string.Empty).Trim(),
             FlagSendZalo = true,
             Remark = "Đã xác nhận lịch hẹn & gửi ZNS"
         };
@@ -428,46 +431,53 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
     {
         var code = $"KN-{DateTime.UtcNow:yyMMdd}-{Random.Shared.Next(100, 999)}";
         var tId = $"ET-{DateTime.UtcNow:yyMMdd}-{Random.Shared.Next(100, 999)}";
+        var dealerCode = (req.DealerCode ?? string.Empty).Trim();
+        var tagCode = (req.ComplaintTagCode ?? string.Empty).Trim();
+        var levelCode = string.IsNullOrWhiteSpace(req.ComplaintLevelCode) ? "L2" : req.ComplaintLevelCode.Trim();
+        var sourceName = string.IsNullOrWhiteSpace(req.ComplaintSourceName) ? "Hotline 1900" : req.ComplaintSourceName.Trim();
+        var customerName = (req.CustomerName ?? string.Empty).Trim();
+        var descriptions = (req.ComplaintDescriptions ?? string.Empty).Trim();
+
         var tagName = await db.MstComplaintTags.AsNoTracking()
-            .Where(t => t.ComplaintTagCode == req.ComplaintTagCode)
+            .Where(t => t.ComplaintTagCode == tagCode)
             .Select(t => t.ComplaintTagName)
-            .FirstOrDefaultAsync(ct) ?? req.ComplaintTagCode;
-        var slaHours = req.ComplaintLevelCode == "L1" ? 12 : 24;
+            .FirstOrDefaultAsync(ct) ?? tagCode;
+        var slaHours = levelCode == "L1" ? 12 : 24;
         var maxTime = DateTimeOffset.UtcNow.AddHours(slaHours);
 
         var complaint = new HccComplaint
         {
             ComplaintCodeSys = code,
             ComplaintCode = code,
-            DealerCode = req.DealerCode,
-            DealerCodeAssign = req.DealerCode,
-            ComplaintTagCode = req.ComplaintTagCode,
+            DealerCode = dealerCode,
+            DealerCodeAssign = dealerCode,
+            ComplaintTagCode = tagCode,
             ComplaintTagName = tagName,
-            ComplaintLevelCode = req.ComplaintLevelCode,
-            ComplaintLevelName = req.ComplaintLevelCode == "L1" ? "Mức 1 - Nghiêm trọng" : "Mức 2 - Khẩn",
-            ComplaintSourceName = req.ComplaintSourceName,
+            ComplaintLevelCode = levelCode,
+            ComplaintLevelName = levelCode == "L1" ? "Mức 1 - Nghiêm trọng" : "Mức 2 - Khẩn",
+            ComplaintSourceName = sourceName,
             ComplaintTypeName = "Dịch vụ xưởng",
             ComplaintGroupTypeName = "Chất lượng sửa chữa & Kỹ thuật",
-            CustomerName = req.CustomerName.Trim(),
-            CustomerPhone = req.CustomerPhone.Trim(),
-            PlateNo = req.PlateNo.Trim().ToUpperInvariant(),
-            VIN = req.VIN.Trim().ToUpperInvariant(),
-            ModelName = req.ModelName.Trim(),
+            CustomerName = customerName,
+            CustomerPhone = (req.CustomerPhone ?? string.Empty).Trim(),
+            PlateNo = (req.PlateNo ?? string.Empty).Trim().ToUpperInvariant(),
+            VIN = (req.VIN ?? string.Empty).Trim().ToUpperInvariant(),
+            ModelName = (req.ModelName ?? string.Empty).Trim(),
             UserCodeOwner = string.IsNullOrWhiteSpace(req.UserCodeOwner) ? "CVDV Trực ca" : req.UserCodeOwner.Trim(),
             ComplaintStatus = "P",
             ComplaintDTimeUtc = DateTimeOffset.UtcNow,
             ComplaintMaxDTimeUtc = maxTime,
             TicketID = tId,
-            ComplaintDescriptions = req.ComplaintDescriptions.Trim()
+            ComplaintDescriptions = descriptions
         };
 
         var ticket = new EtTicket
         {
             TicketID = tId,
-            TicketName = $"[{code}] {req.CustomerName} - {tagName}",
-            TicketDetail = req.ComplaintDescriptions.Trim(),
+            TicketName = $"[{code}] {customerName} - {tagName}",
+            TicketDetail = descriptions,
             TicketStatus = "OPEN",
-            TicketPriority = req.ComplaintLevelCode == "L1" ? "URGENT" : "HIGH",
+            TicketPriority = levelCode == "L1" ? "URGENT" : "HIGH",
             DepartmentName = "CSKH Đại lý",
             AgentName = complaint.UserCodeOwner,
             CustomerName = complaint.CustomerName,

@@ -1152,7 +1152,7 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
                     id: `call-${c.callId || i}`,
                     channel: 'Gọi 72h',
                     code: c.cusCareCodeSys || '—',
-                    agent: c.agentName || 'CSKH',
+                    agent: c.logLUBy || 'CSKH',
                     metric: `${c.satisfactionScore ?? '—'} điểm · ${c.talkTimeSec ?? 0}s`,
                     status: 'COMPLETED',
                     note: c.remark || '—'
@@ -1189,15 +1189,15 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
           <div data-no-row-detail="true">
             <VinaDataGrid
               rows={vinSurveys}
-              rowKey={(r, i) => r.vinSurveyCodeSys || r.surveyCode || r.vin || i}
+              rowKey={(r, i) => r.dealNo || r.id || i}
               emptyText="Chưa có dữ liệu khảo sát VIN/NPS cho xe này."
               columns={[
-                { key: 'vinSurveyCodeSys', header: 'Mã KS', nowrap: true },
+                { key: 'dealNo', header: 'Mã KS', nowrap: true },
                 { key: 'dealerName', header: 'Đại lý' },
                 { key: 'ratingSale', header: 'Điểm Bán hàng', numeric: true },
                 { key: 'ratingVehicle', header: 'Điểm Xe', numeric: true },
                 { key: 'npsScore', header: 'Điểm NPS', numeric: true },
-                { key: 'surveyStatus', header: 'Trạng thái', nowrap: true },
+                { key: 'cskhStatus', header: 'Trạng thái', nowrap: true },
                 { key: 'remark', header: 'Ý kiến khách hàng' }
               ]}
             />
