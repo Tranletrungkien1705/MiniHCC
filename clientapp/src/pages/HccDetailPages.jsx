@@ -193,7 +193,7 @@ export function HccComplaintDetailPage({ complaintId, onBack, onOpenVehicle, onN
           String(c.complaintCode || '').toLowerCase() === idLow
       );
       setComplaint(found || null);
-      setProcessNote(found?.processDescription || '');
+      setProcessNote(found?.complaintProcessDescriptions || '');
       setTickets(tks || []);
       setCallbacks(cbs || []);
       setCareCalls(calls || []);
@@ -235,9 +235,8 @@ export function HccComplaintDetailPage({ complaintId, onBack, onOpenVehicle, onN
     if (!complaint) return [];
     return careCalls.filter(
       (c) =>
-        (complaint.customerPhone && c.customerPhone === complaint.customerPhone) ||
-        (complaint.vin && c.vin === complaint.vin) ||
-        (complaint.plateNo && c.plateNo === complaint.plateNo)
+        (complaint.customerPhone && c.remoteNumber === complaint.customerPhone) ||
+        (complaint.refNoSys && c.cusCareCodeSys === complaint.refNoSys)
     );
   }, [complaint, careCalls]);
 
@@ -283,7 +282,7 @@ export function HccComplaintDetailPage({ complaintId, onBack, onOpenVehicle, onN
       ['Phân loại / Mức độ', `${complaint.complaintTagName || complaint.complaintTagCode || '—'} · ${complaint.complaintLevelName || complaint.complaintLevelCode || '—'}`],
       ['Trạng thái SLA', COMP_STATUS[complaint.complaintStatus]?.text || complaint.complaintStatus || '—'],
       ['Nội dung phản ánh', complaint.complaintDescriptions || '—'],
-      ['Kết quả xử lý', complaint.processDescription || '—']
+      ['Kết quả xử lý', complaint.complaintProcessDescriptions || '—']
     ];
   }, [complaint]);
 
@@ -451,7 +450,7 @@ export function HccComplaintDetailPage({ complaintId, onBack, onOpenVehicle, onN
                 { k: 'Số khung VIN', v: targetVin || '—' },
                 { k: 'Dòng xe', v: complaint.modelName || '—' },
                 { k: 'Nguồn tiếp nhận', v: complaint.complaintSourceName || 'Hotline 1900' },
-                { k: 'Thời gian tạo', v: fmtDateTime(complaint.createdDTimeUtc || complaint.createdDate) }
+                { k: 'Thời gian tạo', v: fmtDateTime(complaint.complaintDTimeUtc) }
               ]}
             />
 
@@ -578,14 +577,15 @@ export function HccComplaintDetailPage({ complaintId, onBack, onOpenVehicle, onN
             <div data-no-row-detail="true">
               <VinaDataGrid
                 rows={linkedCareCalls}
-                rowKey={(r, i) => r.callId || r.cusCareCallId || i}
-                emptyText="Chưa có lịch sử cuộc gọi 72h khớp SĐT/VIN."
+                rowKey={(r, i) => r.callId || r.id || i}
+                emptyText="Chưa có lịch sử cuộc gọi 72h khớp SĐT hoặc mã hồ sơ."
                 columns={[
                   { key: 'cusCareCodeSys', header: 'Mã 72h', nowrap: true },
-                  { key: 'customerName', header: 'Khách hàng' },
-                  { key: 'customerPhone', header: 'SĐT', nowrap: true },
+                  { key: 'remoteNumber', header: 'SĐT khách', nowrap: true },
+                  { key: 'outcome', header: 'Kết quả', nowrap: true },
                   { key: 'satisfactionScore', header: 'Điểm hài lòng', numeric: true },
                   { key: 'talkTimeSec', header: 'Thời lượng (s)', numeric: true },
+                  { key: 'logLUBy', header: 'Nhân viên gọi', nowrap: true },
                   { key: 'remark', header: 'Ghi chú cuộc gọi' }
                 ]}
               />

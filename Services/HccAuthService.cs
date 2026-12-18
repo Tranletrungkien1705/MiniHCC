@@ -110,7 +110,7 @@ public sealed class HccAuthService
 
         var allowedRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "CareAgent", "ServiceAdvisor", "DealerManager", "ZaloMarketer", "CSKH", "User"
+            "CareAgent", "ServiceAdvisor", "ZaloMarketer", "CSKH", "User"
         };
         var role = !string.IsNullOrWhiteSpace(req.Role) && allowedRoles.Contains(req.Role.Trim())
             ? req.Role.Trim()

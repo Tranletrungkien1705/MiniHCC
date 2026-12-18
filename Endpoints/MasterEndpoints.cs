@@ -188,8 +188,7 @@ public static class MasterEndpoints
 
     private static bool HasMasterAdminRole(ClaimsPrincipal user) =>
         user.FindAll(ClaimTypes.Role).Concat(user.FindAll("role"))
-            .Any(c => c.Value.Equals("Admin", StringComparison.OrdinalIgnoreCase)
-                   || c.Value.Equals("DealerManager", StringComparison.OrdinalIgnoreCase));
+            .Any(c => c.Value.Equals("Admin", StringComparison.OrdinalIgnoreCase));
 
     private static string NewId(string? id) => string.IsNullOrWhiteSpace(id) ? Guid.NewGuid().ToString("N") : id;
 
