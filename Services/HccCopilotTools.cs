@@ -332,9 +332,15 @@ public sealed class CheckNoShowRescueTool(IServiceScopeFactory scopeFactory) : I
     {
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var list = (await db.HccNoShows.AsNoTracking()
-            .Where(n => n.NoShowStatus == "P" || n.NoShowStatus == "C")
-            .ToListAsync(ct))
+        var dealerCode = CopilotArgHelper.Str(arguments, "dealerCode");
+        var q = db.HccNoShows.AsNoTracking()
+            .Where(n => n.NoShowStatus == "P" || n.NoShowStatus == "C");
+        if (!string.IsNullOrWhiteSpace(dealerCode))
+        {
+            q = q.Where(n => n.DealerCode.Contains(dealerCode));
+        }
+
+        var list = (await q.ToListAsync(ct))
             .OrderByDescending(n => n.NoShowDTimeUtc)
             .Take(8)
             .ToList();
@@ -350,7 +356,7 @@ public sealed class CheckNoShowRescueTool(IServiceScopeFactory scopeFactory) : I
         return new CopilotToolResult(
             Summary: $"Phát hiện {list.Count} khách No-Show chưa đặt lại lịch thành công.",
             Table: table,
-            ExportLinks: [new("Xuất Excel Lịch hẹn & No-Show", "xlsx", "/api/export/excel?scope=appointments")]);
+            ExportLinks: [new("Xuất Excel Giải cứu No-Show", "xlsx", "/api/export/excel?scope=noshows")]);
     }
 }
 

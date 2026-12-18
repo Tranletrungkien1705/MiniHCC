@@ -110,11 +110,16 @@ public sealed class HccAuthService
 
         var allowedRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "CareAgent", "ServiceAdvisor", "ZaloMarketer", "CSKH", "User"
+            "CareAgent", "ServiceAdvisor", "DealerManager", "ZaloMarketer", "CSKH", "User"
         };
-        var role = !string.IsNullOrWhiteSpace(req.Role) && allowedRoles.Contains(req.Role.Trim())
-            ? req.Role.Trim()
-            : "CareAgent";
+        var requestedRole = req.Role?.Trim();
+        if (!string.IsNullOrWhiteSpace(requestedRole) && !allowedRoles.Contains(requestedRole))
+        {
+            return (false, "INVALID_ROLE", $"Vai trò '{requestedRole}' không hợp lệ để tự đăng ký.", null);
+        }
+        var role = string.IsNullOrWhiteSpace(requestedRole)
+            ? "CareAgent"
+            : allowedRoles.First(r => string.Equals(r, requestedRole, StringComparison.OrdinalIgnoreCase));
 
         var user = new AppUser
         {
