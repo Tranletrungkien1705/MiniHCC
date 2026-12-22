@@ -16,6 +16,11 @@ public static class HccMigrator
         {
             await conn.OpenAsync(ct);
         }
+        if (!isPg)
+        {
+            // Default rollback journal: concurrent reads and writes fail with "database is locked" (HTTP 500).
+            await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
+        }
 
         string T(string table) => isPg ? $"\"minihcc\".\"{table}\"" : $"\"{table}\"";
         var txt = "TEXT";
