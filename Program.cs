@@ -48,7 +48,7 @@ var jwtSecret = builder.Configuration["Jwt:Secret"]
     ?? Environment.GetEnvironmentVariable("JWT_SECRET");
 if (string.IsNullOrWhiteSpace(jwtSecret))
 {
-    if (builder.Environment.IsProduction())
+    if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
     {
         throw new InvalidOperationException("JWT_SIGNING_KEY environment variable is required in Production.");
     }
@@ -165,12 +165,11 @@ builder.Services.AddAuthorization(o =>
         .Build();
 });
 
-static bool IsAllowedOrigin(string origin)
-{
-    if (!Uri.TryCreate(origin, UriKind.Absolute, out var u)) return false;
-    var h = u.Host.ToLowerInvariant();
-    return h == "localhost" || h == "127.0.0.1" || h == "onrender.com" || h.EndsWith(".onrender.com");
-}
+// Chỉ địa chỉ của chính app: ai cũng đăng ký được tên bất kỳ trên onrender.com.
+var localOrigins = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
+bool IsAllowedOrigin(string origin) =>
+    origin is "https://minihcc-uwy3.onrender.com" or "https://vinacore-minihcc.vercel.app"
+    || (localOrigins && Uri.TryCreate(origin, UriKind.Absolute, out var u) && u.Host is ("localhost" or "127.0.0.1"));
 
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .SetIsOriginAllowed(IsAllowedOrigin)
@@ -235,6 +234,24 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Lỗi do dữ liệu nhập phải trả 400/409 kèm lý do, không phải 500 trống.
+app.Use(async (ctx, next) =>
+{
+    try { await next(); }
+    catch (Exception ex) when (!ctx.Response.HasStarted && ctx.Request.Path.StartsWithSegments("/api")
+        && ex is DbUpdateException or InvalidOperationException { Source: "MiniHCC" } or System.Text.Json.JsonException)
+    {
+        if (ex is DbUpdateException) app.Logger.LogWarning(ex, "Không lưu được dữ liệu ở {Path}", ctx.Request.Path);
+        ctx.Response.StatusCode = ex is System.Text.Json.JsonException ? 400 : 409;
+        await ctx.Response.WriteAsJsonAsync(new { error = "INVALID_DATA", message = ex switch
+        {
+            DbUpdateException => "Mã đã tồn tại hoặc dữ liệu thiếu trường bắt buộc, chưa lưu.",
+            System.Text.Json.JsonException => "Dữ liệu gửi lên sai kiểu, chưa lưu.",
+            _ => ex.Message
+        } });
+    }
+});
+
 // Non-blocking /healthz returns 200 OK immediately on Render cold start
 var seedCoordinator = app.Services.GetRequiredService<VinaSeedCoordinator>();
 app.MapGet("/healthz", () => Results.Ok(new
@@ -253,6 +270,7 @@ if (isPostgres && !app.Environment.IsEnvironment("Testing"))
     {
         seedCoordinator.StartBackgroundSeed(async ct =>
         {
+            await using var startupLock = await VinaCore.Core.Data.VinaSafeMigrator.LockStartupAsync(resolvedConn, "minihcc");
             using var scope = app.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var consent = scope.ServiceProvider.GetRequiredService<VinaConsentStore>();
@@ -278,6 +296,7 @@ app.MapVinaSsoAuthEndpoints(o =>
 });
 app.MapHccEndpoints();
 app.MapMasterEndpoints();
+app.MapRecordMedia();
 
 // SPA Fallback (zero .cshtml, zero extra .html)
 app.MapFallback(async ctx =>

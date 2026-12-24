@@ -151,10 +151,10 @@ public sealed record DealerLeaderboardItem(
     string DealerName,
     string Region,
     int Care72hTotal,
-    double Care72hRate,
+    double? Care72hRate,
     int VinSurveysCompleted,
-    double AvgCsat,
-    double AvgNps,
+    double? AvgCsat,
+    double? AvgNps,
     int OpenComplaints);
 
 public sealed record DailyCareTrendItem(
@@ -174,8 +174,8 @@ public sealed record Rpt72hSummaryByDealerDto(
     int ContactedCount,
     int SatisfiedCount,
     int EscalatedCount,
-    double CompletionRate,
-    double AvgScore);
+    double? CompletionRate,
+    double? AvgScore);
 
 public sealed record RptCallDetailDto(
     string DealerCode,
@@ -186,4 +186,4 @@ public sealed record RptCallDetailDto(
     int RejectedCallbacks,
     double AvgResponseSec,
     double AvgTalkTimeSec,
-    double CallbackRate);
+    double? CallbackRate);

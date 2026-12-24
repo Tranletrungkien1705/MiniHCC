@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Hosting;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -7,6 +8,7 @@ using ClosedXML.Excel;
 using VinaCore.Core.Consent;
 using VinaCore.Core.Copilot;
 using VinaCore.Core.Data;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace MiniHCC.Tests;
@@ -418,9 +420,9 @@ public sealed class MiniHccEnterpriseTests
         });
         Assert.Equal(HttpStatusCode.OK, okMember.StatusCode);
 
-        var statusResp = await client.GetFromJsonAsync<ConsentStatusResponse>("/api/v1/consent/me?email=member_new@vinamail.vn");
-        Assert.NotNull(statusResp);
-        Assert.True(statusResp!.HasAcceptedTier1);
+        // Người khác không đọc được đồng thuận của hội viên qua API, nên kiểm thẳng bản ghi.
+        var statusResp = await factory.Services.GetRequiredService<VinaConsentStore>().GetStatusAsync(null, "member_new@vinamail.vn", rows: ConsentRows.Any);
+        Assert.True(statusResp.HasAcceptedTier1);
         Assert.True(statusResp.HasAcceptedTier2);
     }
 
@@ -616,5 +618,67 @@ public sealed class MiniHccEnterpriseTests
         var logoutDoc = await logoutResp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
         Assert.True(logoutDoc.GetProperty("ok").GetBoolean());
         Assert.Contains("/edge/sso/logout", logoutDoc.GetProperty("ssoLogoutUrl").GetString());
+    }
+
+    [Fact]
+    public async Task Production_RejectsDemoPassword_AndLocalRegistration()
+    {
+        using var factory = new HccTestFactory();
+        using var prod = factory.WithWebHostBuilder(b => b.UseEnvironment("Production"));
+        using var client = prod.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login", new { email = "admin@vinahcc.vn", password = "Hcc@2026" });
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+        var register = await client.PostAsJsonAsync("/api/auth/register", new
+        {
+            email = "la@vinahcc.test", password = "matkhau-dai-123", fullName = "Người Lạ", role = "DealerManager",
+            consentProfileAndLogin = true, consentPreferencesAndAiHistory = false
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, register.StatusCode);
+    }
+
+    [Fact]
+    public async Task ApproveMember_AndRescueNoShow_WorkOnlyOnce()
+    {
+        using var factory = new HccTestFactory();
+        using var client = await CreateAuthenticatedClientAsync(factory);
+        var member = (await client.GetFromJsonAsync<JsonElement>("/api/members")).EnumerateArray()
+            .First(m => m.GetProperty("reqMemberRegisterStatus").GetString() is "P" or "A1" or "A2");
+        var url = $"/api/members/{member.GetProperty("reqMemberRegisterCode").GetString()}/status";
+        Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync(url, new { status = "F" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PatchAsJsonAsync(url, new { status = "F" })).StatusCode);
+
+        var ns = (await client.GetFromJsonAsync<JsonElement>("/api/noshows")).EnumerateArray()
+            .First(n => n.GetProperty("noShowStatus").GetString() == "P");
+        var rescue = $"/api/noshows/{ns.GetProperty("noShowCodeSys").GetString()}/rescue";
+        var body = new { newAppointmentDTimeUtc = DateTimeOffset.UtcNow.AddDays(1) };
+        var replies = await Task.WhenAll(client.PostAsJsonAsync(rescue, body), client.PostAsJsonAsync(rescue, body));
+        Assert.Single(replies, r => r.StatusCode == HttpStatusCode.OK);
+        Assert.DoesNotContain(replies, r => r.StatusCode == HttpStatusCode.InternalServerError);
+    }
+
+    [Fact]
+    public async Task Import200Vins_KeepsAllRows_AndBadStatusIs400_AndDealerWithoutDataHasNoScore()
+    {
+        using var factory = new HccTestFactory();
+        using var client = await CreateAuthenticatedClientAsync(factory);
+        var items = Enumerable.Range(0, 200).Select(i => new
+        {
+            dealerCode = "VINACORE_HN", dlrContractNo = $"HD{i}", salesManName = "NV", customerNameBuyer = $"Khách {i}",
+            customerPhoneBuyer = $"09{i:00000000}", vin = $"VINTEST{i:0000000000}", plateNo = "", modelCode = "X", modelName = "X", colorName = "Đen"
+        }).ToList();
+        var import = await client.PostAsJsonAsync("/api/vin-surveys/import", new { items });
+        Assert.Equal(HttpStatusCode.OK, import.StatusCode);
+        Assert.Equal(200, (await import.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength());
+
+        var complaint = (await client.GetFromJsonAsync<JsonElement>("/api/complaints"))[0].GetProperty("complaintCodeSys").GetString();
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PatchAsJsonAsync($"/api/complaints/{complaint}/status", new { })).StatusCode);
+
+        var dealer = new { dealerCode = "MOI_TINH", dealerName = "Đại lý mới", region = "Miền Bắc", flagActive = true };
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/masters/dealers", dealer)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync("/api/masters/dealers", dealer)).StatusCode);
+        var board = (await client.GetFromJsonAsync<JsonElement>("/api/dashboard")).GetProperty("dealerLeaderboard");
+        var fresh = board.EnumerateArray().First(d => d.GetProperty("dealerCode").GetString() == "MOI_TINH");
+        Assert.Equal(JsonValueKind.Null, fresh.GetProperty("avgCsat").ValueKind);
+        Assert.Equal(JsonValueKind.Null, fresh.GetProperty("care72hRate").ValueKind);
     }
 }

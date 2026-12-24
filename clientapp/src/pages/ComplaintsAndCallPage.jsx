@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { VinaDataGrid, useVinaPageExport } from '../vinacore-ui';
 import { apiFetch, downloadFile } from '../api';
 import HccModal from '../components/HccModal';
+import { statusText } from '../statusText';
 
 const COMP_STATUS = {
   P: { text: 'Mới tiếp nhận', cls: 'hcc-badge-danger' },
@@ -244,7 +245,7 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
             { key: 'departmentName', header: 'Bộ phận' },
             { key: 'slaLevel', header: 'Mức SLA', nowrap: true },
             { key: 'ticketPriority', header: 'Ưu tiên', nowrap: true },
-            { key: 'ticketStatus', header: 'Trạng thái', nowrap: true }
+            { key: 'ticketStatus', header: 'Trạng thái', nowrap: true, render: (v) => statusText('ticketStatus', v) }
           ]}
         />
       ) : null}
@@ -267,7 +268,7 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
                 nowrap: true,
                 render: (v) => (
                   <span className={`hcc-badge ${v === 'COMPLETED' ? 'hcc-badge-ok' : v === 'PENDING' ? 'hcc-badge-danger' : 'hcc-badge-warn'}`}>
-                    {v}
+                    {statusText('callBackStatus', v)}
                   </span>
                 )
               },

@@ -84,7 +84,7 @@ public sealed class HccExportService(AppDbContext db, HccCareService careService
                     ],
                     Rows: summary.DealerLeaderboard.Select(d => (IReadOnlyList<object?>)
                     [
-                        d.DealerName, d.Region, d.Care72hTotal, d.Care72hRate, d.VinSurveysCompleted, d.AvgCsat, d.AvgNps, d.OpenComplaints
+                        d.DealerName, d.Region, d.Care72hTotal, (object?)d.Care72hRate ?? "Chưa có", d.VinSurveysCompleted, (object?)d.AvgCsat ?? "Chưa có", (object?)d.AvgNps ?? "Chưa có", d.OpenComplaints
                     ]).ToList()),
                 new VinaExcelSheet(
                     Name: "ChamSoc_72h",
@@ -188,7 +188,7 @@ public sealed class HccExportService(AppDbContext db, HccCareService careService
                         new("RO Bảo hiểm", VinaExcelFormat.Integer), new("Đã liên hệ", VinaExcelFormat.Integer), new("Chuyển KN", VinaExcelFormat.Integer),
                         new("Tỷ lệ (%)", VinaExcelFormat.Decimal), new("CSAT TB", VinaExcelFormat.Decimal)
                     ],
-                    rpt72.Select(r => (IReadOnlyList<object?>)[r.DealerCode, r.DealerName, r.RoAll, r.RoCustomerPay, r.RoInsurance, r.ContactedCount, r.EscalatedCount, r.CompletionRate, r.AvgScore]).ToList(),
+                    rpt72.Select(r => (IReadOnlyList<object?>)[r.DealerCode, r.DealerName, r.RoAll, r.RoCustomerPay, r.RoInsurance, r.ContactedCount, r.EscalatedCount, (object?)r.CompletionRate ?? "Chưa có", (object?)r.AvgScore ?? "Chưa có"]).ToList(),
                     "BÁO CÁO TỔNG HỢP CHĂM SÓC 72H THEO ĐẠI LÝ"),
                 new VinaExcelSheet(
                     "XepHang_VIN_DaiLy",
@@ -196,7 +196,7 @@ public sealed class HccExportService(AppDbContext db, HccCareService careService
                         new("Mã ĐL"), new("Tên Đại lý"), new("Khu vực"), new("Lượt KS VIN", VinaExcelFormat.Integer),
                         new("CSAT TB", VinaExcelFormat.Decimal), new("NPS TB", VinaExcelFormat.Decimal), new("Tỷ lệ 72h (%)", VinaExcelFormat.Decimal)
                     ],
-                    board.Select(d => (IReadOnlyList<object?>)[d.DealerCode, d.DealerName, d.Region, d.VinSurveysCompleted, d.AvgCsat, d.AvgNps, d.Care72hRate]).ToList(),
+                    board.Select(d => (IReadOnlyList<object?>)[d.DealerCode, d.DealerName, d.Region, d.VinSurveysCompleted, (object?)d.AvgCsat ?? "Chưa có", (object?)d.AvgNps ?? "Chưa có", (object?)d.Care72hRate ?? "Chưa có"]).ToList(),
                     "BẢNG XẾP HẠNG KHẢO SÁT VIN & CSAT THEO ĐẠI LÝ")
             ]);
             return (bytes, $"MiniHCC_BaoCaoTongHop_72h_VIN_{DateTime.UtcNow.AddHours(7):yyyyMMdd}.xlsx");
@@ -291,7 +291,7 @@ public sealed class HccExportService(AppDbContext db, HccCareService careService
                 new VinaExcelSheet(
                     "BaoCaoCallDetail",
                     [new("Mã ĐL"), new("Đại lý"), new("Tổng gọi nhỡ", VinaExcelFormat.Integer), new("Đã gọi lại", VinaExcelFormat.Integer), new("Đang chờ", VinaExcelFormat.Integer), new("Phản hồi TB (s)", VinaExcelFormat.Decimal), new("Tỷ lệ (%)", VinaExcelFormat.Decimal)],
-                    rpt.Select(r => (IReadOnlyList<object?>)[r.DealerCode, r.DealerName, r.TotalMissedCalls, r.CompletedCallbacks, r.PendingCallbacks, r.AvgResponseSec, r.CallbackRate]).ToList(),
+                    rpt.Select(r => (IReadOnlyList<object?>)[r.DealerCode, r.DealerName, r.TotalMissedCalls, r.CompletedCallbacks, r.PendingCallbacks, r.AvgResponseSec, (object?)r.CallbackRate ?? "Chưa có"]).ToList(),
                     "BÁO CÁO TỔNG ĐÀI CALLBACK THEO ĐẠI LÝ")
             ]);
             return (bytes, $"MiniHCC_TongDaiCallback_{DateTime.UtcNow.AddHours(7):yyyyMMdd}.xlsx");
@@ -460,7 +460,7 @@ public sealed class HccExportService(AppDbContext db, HccCareService careService
                 Rows = rpt72.Select(r => (IReadOnlyList<string>)
                 [
                     r.DealerCode, r.DealerName, r.RoAll.ToString(), r.RoCustomerPay.ToString(), r.RoInsurance.ToString(),
-                    r.ContactedCount.ToString(), r.EscalatedCount.ToString(), $"{r.CompletionRate}%", r.AvgScore.ToString("0.00")
+                    r.ContactedCount.ToString(), r.EscalatedCount.ToString(), r.CompletionRate is null ? "Chưa có" : $"{r.CompletionRate}%", r.AvgScore?.ToString("0.00") ?? "Chưa có"
                 ]).ToList(),
                 SignOff = new VinaPdfSignOff("Trưởng nhóm Tổng đài 72h", "Trần Thị Minh Anh", "Giám đốc CSKH", "Nguyễn Hoàng Nam")
             });
@@ -887,10 +887,10 @@ public sealed class HccExportService(AppDbContext db, HccCareService careService
                 d.DealerName,
                 d.Region,
                 d.Care72hTotal.ToString(),
-                $"{d.Care72hRate}%",
+                d.Care72hRate is null ? "Chưa có" : $"{d.Care72hRate}%",
                 d.VinSurveysCompleted.ToString(),
-                d.AvgCsat.ToString("0.00"),
-                d.AvgNps.ToString("0.0"),
+                d.AvgCsat?.ToString("0.00") ?? "Chưa có",
+                d.AvgNps?.ToString("0.0") ?? "Chưa có",
                 d.OpenComplaints.ToString()
             ]).ToList(),
             SignOff = new VinaPdfSignOff("Người lập báo cáo", "Trần Thị Minh Anh", "Giám đốc Điều hành CSKH", "Nguyễn Hoàng Nam")

@@ -130,7 +130,7 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
   const sendZaloVin = async (row) => {
     try {
       await apiFetch(`/api/vin-surveys/${encodeURIComponent(row.dealNo)}/send-zalo`, { method: 'POST' });
-      onNotify?.(`Đã gửi khảo sát Zalo ZNS cho VIN ${row.vin}.`);
+      onNotify?.(`Đã ghi nhận lượt khảo sát cho VIN ${row.vin}, chưa nối cổng Zalo nên khách chưa nhận tin.`);
       await loadAll();
     } catch (ex) {
       onNotify?.(ex.message, true);
@@ -360,7 +360,7 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
                 { key: 'roInsurance', header: 'RO Bảo hiểm', numeric: true },
                 { key: 'contactedCount', header: 'Đã liên hệ', numeric: true },
                 { key: 'escalatedCount', header: 'Chuyển KN', numeric: true },
-                { key: 'completionRate', header: 'Tỷ lệ (%)', numeric: true, render: (v) => `${v}%` },
+                { key: 'completionRate', header: 'Tỷ lệ (%)', numeric: true, render: (v) => (v == null ? '—' : `${v}%`) },
                 { key: 'avgScore', header: 'CSAT TB', numeric: true }
               ]}
             />
@@ -380,7 +380,7 @@ export default function Care72hAndSurveyPage({ initialTab = 'care72h', refreshKe
                 { key: 'vinSurveysCompleted', header: 'Lượt KS VIN', numeric: true },
                 { key: 'avgCsat', header: 'CSAT TB', numeric: true },
                 { key: 'avgNps', header: 'NPS TB', numeric: true },
-                { key: 'care72hRate', header: 'Tỷ lệ 72h (%)', numeric: true, render: (v) => `${v}%` }
+                { key: 'care72hRate', header: 'Tỷ lệ 72h (%)', numeric: true, render: (v) => (v == null ? '—' : `${v}%`) }
               ]}
             />
           </div>

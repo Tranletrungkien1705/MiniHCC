@@ -390,7 +390,7 @@ public sealed class ExportVinSurveyReportTool(IServiceScopeFactory scopeFactory)
             Columns: ["Đại lý", "Khu vực", "KS VIN", "CSAT TB", "NPS TB", "Tỷ lệ 72h"],
             Rows: leaderboard.Take(6).Select(d => (IReadOnlyList<string>)
             [
-                d.DealerName, d.Region, d.VinSurveysCompleted.ToString(), d.AvgCsat.ToString("0.00"), d.AvgNps.ToString("0.0"), $"{d.Care72hRate}%"
+                d.DealerName, d.Region, d.VinSurveysCompleted.ToString(), d.AvgCsat?.ToString("0.00") ?? "Chưa có", d.AvgNps?.ToString("0.0") ?? "Chưa có", d.Care72hRate is null ? "Chưa có" : $"{d.Care72hRate}%"
             ]).ToList());
 
         return new CopilotToolResult(

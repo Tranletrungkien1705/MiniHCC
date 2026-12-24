@@ -6,7 +6,8 @@ export default defineConfig({
   build: {
     outDir: '../wwwroot',
     emptyOutDir: true,
-    sourcemap: false
+    sourcemap: false,
+    rollupOptions: { output: { manualChunks: (id) => (/node_modules[\\/]three[\\/]/.test(id) ? 'three' : undefined) } }
   },
   server: {
     port: 5173,

@@ -8,6 +8,9 @@ namespace MiniHCC.Endpoints;
 
 public static class HccEndpoints
 {
+    private static IResult? BadStatus(string? value, params string[] allowed) =>
+        allowed.Contains(value) ? null : Results.BadRequest(new { error = "INVALID_STATUS", message = $"Trạng thái '{value}' không hợp lệ." });
+
     public static IEndpointRouteBuilder MapHccEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api");
@@ -69,7 +72,7 @@ public static class HccEndpoints
                     userId = http.User.FindFirstValue("sub") ?? http.User.FindFirstValue(ClaimTypes.NameIdentifier),
                     email = http.User.FindFirstValue("email") ?? http.User.FindFirstValue(ClaimTypes.Email),
                     fullName = http.User.Identity?.Name ?? http.User.FindFirstValue("name") ?? http.User.FindFirstValue(ClaimTypes.Name),
-                    role = http.User.FindFirstValue("role") ?? http.User.FindFirstValue(ClaimTypes.Role) ?? "CareAgent",
+                    role = http.User.FindFirstValue("role") ?? http.User.FindFirstValue(ClaimTypes.Role) ?? "User",
                     dealerCode = http.User.FindFirstValue("dealer_code") ?? http.User.FindFirstValue("tenant") ?? "VinaCore"
                 }
             });
@@ -175,6 +178,7 @@ public static class HccEndpoints
         api.MapPatch("/appointments/{id}/status", async (string id, Dictionary<string, string> body, HccCareService svc, CancellationToken ct) =>
         {
             var status = body.GetValueOrDefault("status", "C");
+            if (BadStatus(status, "P", "C", "W", "F", "R", "N") is { } bad) return bad;
             var updated = await svc.UpdateAppointmentStatusAsync(id, status, ct);
             return updated is null ? Results.NotFound() : Results.Ok(updated);
         });
@@ -228,6 +232,7 @@ public static class HccEndpoints
                 var nextStage = body is not null && body.TryGetValue("stageStatus", out var st) && !string.IsNullOrWhiteSpace(st)
                     ? st
                     : ro.StageStatus;
+                if (BadStatus(nextStage, "TiepNhan", "DangSuaChua", "ChoPhuTung", "KiemTraCL", "SanSangGiao", "DaGiaoXe") is { } bad) return bad;
                 ro.StageStatus = nextStage;
                 if (ro.StageStatus == "DaGiaoXe") ro.ActualDeliveryDate ??= DateTimeOffset.UtcNow;
                 try
@@ -270,6 +275,7 @@ public static class HccEndpoints
 
         api.MapPatch("/complaints/{id}/status", async (string id, UpdateComplaintStatusRequest req, HccCareService svc, CancellationToken ct) =>
         {
+            if (BadStatus(req.Status, "P", "A1", "A2", "F", "C") is { } bad) return bad;
             var updated = await svc.UpdateComplaintStatusAsync(id, req, ct);
             return updated is null ? Results.NotFound() : Results.Ok(updated);
         });
@@ -284,7 +290,9 @@ public static class HccEndpoints
         {
             var ticket = await db.EtTickets.FirstOrDefaultAsync(x => x.TicketID == id || x.Id == id, ct);
             if (ticket is null) return Results.NotFound();
-            ticket.TicketStatus = body.GetValueOrDefault("status", ticket.TicketStatus);
+            var next = body.GetValueOrDefault("status", ticket.TicketStatus);
+            if (BadStatus(next, "OPEN", "IN_PROGRESS", "ESCALATED", "RESOLVED", "CLOSED") is { } bad) return bad;
+            ticket.TicketStatus = next;
             await db.SaveChangesAsync(ct);
             return Results.Ok(ticket);
         });
@@ -299,11 +307,12 @@ public static class HccEndpoints
         {
             var cb = await db.CallCallbacks.FirstOrDefaultAsync(x => x.CallBackId == id || x.Id == id, ct);
             if (cb is null) return Results.NotFound();
-            cb.CallBackStatus = body.GetValueOrDefault("status", cb.CallBackStatus);
+            var next = body.GetValueOrDefault("status", cb.CallBackStatus);
+            if (BadStatus(next, "PENDING", "ASSIGNED", "COMPLETED", "REJECTED") is { } bad) return bad;
+            cb.CallBackStatus = next;
             if (cb.CallBackStatus == "COMPLETED")
             {
                 cb.CallDTime ??= DateTimeOffset.UtcNow;
-                if (cb.TalkTimeSec == 0) cb.TalkTimeSec = 145;
                 cb.StateName = "Đã gọi lại xong";
             }
             if (body.TryGetValue("remark", out var r) && !string.IsNullOrWhiteSpace(r)) cb.Remark = r;
@@ -321,7 +330,7 @@ public static class HccEndpoints
         api.MapPost("/zalo-templates", async (ZaloTemplate item, AppDbContext db, CancellationToken ct) =>
         {
             item.Id = string.IsNullOrWhiteSpace(item.Id) ? Guid.NewGuid().ToString("N") : item.Id;
-            if (string.IsNullOrWhiteSpace(item.TemplateId)) item.TemplateId = $"ZNS-2026-{Random.Shared.Next(100, 999)}";
+            if (string.IsNullOrWhiteSpace(item.TemplateId)) item.TemplateId = HccCareService.NewCode("ZNS");
             db.ZaloTemplates.Add(item);
             await db.SaveChangesAsync(ct);
             return Results.Ok(item);
@@ -336,7 +345,7 @@ public static class HccEndpoints
         api.MapPost("/zalo-campaigns", async (CpnZaloCampaign item, AppDbContext db, CancellationToken ct) =>
         {
             item.Id = string.IsNullOrWhiteSpace(item.Id) ? Guid.NewGuid().ToString("N") : item.Id;
-            if (string.IsNullOrWhiteSpace(item.ZaloCpnCode)) item.ZaloCpnCode = $"ZCP-{DateTime.UtcNow:yyMM}-{Random.Shared.Next(100, 999)}";
+            if (string.IsNullOrWhiteSpace(item.ZaloCpnCode)) item.ZaloCpnCode = HccCareService.NewCode("ZCP");
             db.CpnZaloCampaigns.Add(item);
             await db.SaveChangesAsync(ct);
             return Results.Ok(item);
@@ -369,6 +378,7 @@ public static class HccEndpoints
         api.MapPatch("/members/{id}/status", async (string id, Dictionary<string, string> body, HccCareService svc, CancellationToken ct) =>
         {
             var next = body.GetValueOrDefault("status", "F");
+            if (BadStatus(next, "P", "A1", "A2", "F", "C") is { } bad) return bad;
             var updated = await svc.AdvanceMemberRegisterStatusAsync(id, next, ct);
             return updated is null ? Results.NotFound() : Results.Ok(updated);
         });
@@ -379,7 +389,7 @@ public static class HccEndpoints
         api.MapPost("/garage", async (SerCustomerCar item, AppDbContext db, CancellationToken ct) =>
         {
             item.Id = string.IsNullOrWhiteSpace(item.Id) ? Guid.NewGuid().ToString("N") : item.Id;
-            if (string.IsNullOrWhiteSpace(item.CustomerCode)) item.CustomerCode = $"KH-{DateTime.UtcNow:yyMMdd}-{Random.Shared.Next(100, 999)}";
+            if (string.IsNullOrWhiteSpace(item.CustomerCode)) item.CustomerCode = HccCareService.NewCode("KH");
             db.SerCustomerCars.Add(item);
             await db.SaveChangesAsync(ct);
             return Results.Ok(item);

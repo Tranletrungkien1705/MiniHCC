@@ -16,11 +16,13 @@ public sealed class HccAuthService
     private readonly AppDbContext _db;
     private readonly VinaConsentStore _consentStore;
     private readonly string _jwtSecret;
+    private readonly bool _production;
 
-    public HccAuthService(AppDbContext db, VinaConsentStore consentStore, IConfiguration config)
+    public HccAuthService(AppDbContext db, VinaConsentStore consentStore, IConfiguration config, IHostEnvironment env)
     {
         _db = db;
         _consentStore = consentStore;
+        _production = !env.IsDevelopment() && !env.IsEnvironment("Testing"); // thiếu biến môi trường hoặc gõ sai tên thì coi là máy chủ thật
         _jwtSecret = config["Jwt:Secret"]
             ?? Environment.GetEnvironmentVariable("JWT_SIGNING_KEY")
             ?? Environment.GetEnvironmentVariable("JWT_SECRET")
@@ -64,6 +66,12 @@ public sealed class HccAuthService
             return (false, "INVALID_CREDENTIALS", "Vui lòng nhập đầy đủ Email và Mật khẩu.", null);
         }
 
+        // Mật khẩu mẫu nằm sẵn trong mã nguồn và giao diện, nên không được mở cửa trên máy chủ thật.
+        if (_production && req.Password == HccSeeder.DemoPassword)
+        {
+            return (false, "DEMO_PASSWORD", "Tài khoản mẫu chỉ dùng trên máy phát triển. Hãy đăng nhập qua MiniSSO.", null);
+        }
+
         var user = await _db.AppUsers.AsNoTracking()
             .FirstOrDefaultAsync(u => u.Email.ToLower() == email && u.FlagActive, ct);
 
@@ -102,6 +110,12 @@ public sealed class HccAuthService
             return (false, "WEAK_PASSWORD", "Mật khẩu phải từ 6 ký tự trở lên.", null);
         }
 
+        // Ai cũng gọi được API này: trên máy chủ thật, tài khoản và vai trò phải do MiniSSO cấp.
+        if (_production)
+        {
+            return (false, "USE_MINISSO", "Hãy đăng ký tài khoản tại MiniSSO, quản trị viên sẽ cấp vai trò.", null);
+        }
+
         var email = req.Email.Trim().ToLowerInvariant();
         if (await _db.AppUsers.AnyAsync(u => u.Email.ToLower() == email, ct))
         {
@@ -124,7 +138,7 @@ public sealed class HccAuthService
         var user = new AppUser
         {
             Id = Guid.NewGuid().ToString("N"),
-            UserCode = $"HCC-{DateTime.UtcNow:yyMMdd}-{Random.Shared.Next(100, 999)}",
+            UserCode = HccCareService.NewCode("HCC"),
             Email = email,
             FullName = req.FullName.Trim(),
             Phone = string.IsNullOrWhiteSpace(req.Phone) ? null : req.Phone.Trim(),
@@ -206,7 +220,7 @@ public sealed class HccAuthService
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            if (roles.Count == 0) roles.Add("CareAgent");
+            if (roles.Count == 0) roles.Add("User"); // không tự gán vai nghiệp vụ
 
             return new CopilotActorContext(
                 UserId: uid,

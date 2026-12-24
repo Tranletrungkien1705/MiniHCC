@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { VinaDataGrid, useVinaPageExport } from '../vinacore-ui';
 import { apiFetch, downloadFile } from '../api';
 import HccModal from '../components/HccModal';
+import { statusText } from '../statusText';
 
 const APT_STATUS = {
   P: { text: 'Mới tạo', cls: 'hcc-badge-muted' },
@@ -163,7 +164,7 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
   const sendReminderZalo = async (row) => {
     try {
       await apiFetch(`/api/reminders/${encodeURIComponent(row.cusReminderCodeSys)}/send-zalo`, { method: 'POST' });
-      onNotify?.(`Đã gửi ZNS nhắc bảo dưỡng đến ${row.customerName}.`);
+      onNotify?.(`Đã ghi nhận lượt nhắc ${row.customerName}, chưa nối cổng Zalo nên khách chưa nhận tin.`);
       await loadAll();
     } catch (ex) {
       onNotify?.(ex.message, true);
@@ -176,7 +177,7 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
         method: 'PATCH',
         body: JSON.stringify({ stageStatus })
       });
-      onNotify?.(`Cập nhật tiến độ RO ${row.roNo}: ${stageStatus}`);
+      onNotify?.(`Cập nhật tiến độ RO ${row.roNo}: ${statusText('stageStatus', stageStatus)}`);
       await loadAll();
     } catch (ex) {
       onNotify?.(ex.message, true);
@@ -368,7 +369,7 @@ export default function WorkshopOpsPage({ initialTab = 'appointments', refreshKe
               { key: 'modelName', header: 'Dòng xe' },
               { key: 'serviceAdvisor', header: 'CVDV' },
               { key: 'totalAmount', header: 'Tổng dự toán', numeric: true, render: (v) => `${Number(v || 0).toLocaleString('vi-VN')} đ` },
-              { key: 'stageStatus', header: 'Công đoạn hiện tại', nowrap: true },
+              { key: 'stageStatus', header: 'Công đoạn hiện tại', nowrap: true, render: (v) => statusText('stageStatus', v) },
               {
                 key: 'actions',
                 header: 'Chuyển công đoạn',

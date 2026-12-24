@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { VinaDataGrid, useVinaPageExport } from '../vinacore-ui';
 import { apiFetch, exportCurrentTable } from '../api';
+import { getMedia, pickMedia, saveMedia, useRecordMedia } from '../recordMedia';
+import { statusText } from '../statusText';
 
-const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i;
+const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|(?<!base64),\s*(?=https?:|data:|\/))/i;
 
 function splitHccMediaUrls(raw) {
   return String(raw || '')
@@ -24,8 +26,8 @@ function buildHccVehicleSvg(plate = 'XE', model = 'VinaCore') {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 84">` +
     `<rect width="140" height="84" rx="8" fill="#f1f5f9"/>` +
-    `<path d="M22 54 L34 32 Q42 22 60 22 L92 22 Q108 22 118 36 L124 54 Z" fill="#00703c"/>` +
-    `<rect x="16" y="52" width="108" height="9" rx="3" fill="#005a30"/>` +
+    `<path d="M22 54 L34 32 Q42 22 60 22 L92 22 Q108 22 118 36 L124 54 Z" fill="#5c4c00"/>` +
+    `<rect x="16" y="52" width="108" height="9" rx="3" fill="#433700"/>` +
     `<circle cx="40" cy="63" r="8" fill="#0f172a"/><circle cx="100" cy="63" r="8" fill="#0f172a"/>` +
     `<text x="70" y="14" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#0f172a">${safePlate}</text>` +
     `<text x="70" y="78" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" fill="#475569">${safeModel}</text>` +
@@ -95,7 +97,7 @@ function SlaStepper({ currentStep = 0 }) {
             style={{
               padding: '10px 12px',
               borderRadius: '10px',
-              border: `1px solid ${active ? '#00703c' : done ? '#a7f3d0' : '#e2e8f0'}`,
+              border: `1px solid ${active ? '#5c4c00' : done ? '#e0d29f' : '#e2e8f0'}`,
               background: active ? '#ecfdf5' : done ? '#f0fdf4' : '#f8fafc',
               display: 'flex',
               alignItems: 'center',
@@ -112,7 +114,7 @@ function SlaStepper({ currentStep = 0 }) {
                 fontWeight: 800,
                 fontSize: '12px',
                 flexShrink: 0,
-                background: active || done ? '#00703c' : '#cbd5e1',
+                background: active || done ? '#5c4c00' : '#cbd5e1',
                 color: '#ffffff'
               }}
             >
@@ -428,7 +430,7 @@ export function HccComplaintDetailPage({ complaintId, onBack, onOpenVehicle, onN
         <>
           <KpiGrid
             items={[
-              { label: 'Mã Khiếu nại', value: complaint.complaintCode || complaint.complaintCodeSys, color: '#00703c' },
+              { label: 'Mã Khiếu nại', value: complaint.complaintCode || complaint.complaintCodeSys, color: '#5c4c00' },
               { label: 'Mức SLA cam kết', value: complaint.complaintLevelName || complaint.complaintLevelCode || 'Mức 2', sub: `Nguồn: ${complaint.complaintSourceName || 'Hotline 1900'}` },
               { label: 'Phân loại phản ánh', value: complaint.complaintTagName || complaint.complaintTagCode || '—', sub: `Đại lý ${complaint.dealerCode || '—'}` },
               { label: 'eTicket liên kết', value: complaint.ticketID || 'Chưa tạo', sub: `Trạng thái: ${stCfg.text}` }
@@ -500,7 +502,7 @@ export function HccComplaintDetailPage({ complaintId, onBack, onOpenVehicle, onN
                 { k: 'Bộ phận phụ trách', v: linkedTickets[0].departmentName || 'CSKH Đại lý' },
                 { k: 'Mức SLA', v: linkedTickets[0].slaLevel || '—' },
                 { k: 'Độ ưu tiên', v: linkedTickets[0].ticketPriority || '—' },
-                { k: 'Trạng thái eTicket', v: linkedTickets[0].ticketStatus || '—' }
+                { k: 'Trạng thái eTicket', v: statusText('ticketStatus', linkedTickets[0].ticketStatus) }
               ]}
             />
           ) : null}
@@ -517,7 +519,7 @@ export function HccComplaintDetailPage({ complaintId, onBack, onOpenVehicle, onN
                 { key: 'departmentName', header: 'Bộ phận' },
                 { key: 'slaLevel', header: 'SLA', nowrap: true },
                 { key: 'ticketPriority', header: 'Ưu tiên', nowrap: true },
-                { key: 'ticketStatus', header: 'Trạng thái', nowrap: true }
+                { key: 'ticketStatus', header: 'Trạng thái', nowrap: true, render: (v) => statusText('ticketStatus', v) }
               ]}
             />
           </div>
@@ -634,7 +636,7 @@ export function HccComplaintDetailPage({ complaintId, onBack, onOpenVehicle, onN
                   { key: 'plateNo', header: 'Biển số', nowrap: true },
                   { key: 'serviceAdvisor', header: 'CVDV' },
                   { key: 'totalAmount', header: 'Tổng tiền', numeric: true, render: (v) => fmtMoney(v) },
-                  { key: 'stageStatus', header: 'Công đoạn', nowrap: true }
+                  { key: 'stageStatus', header: 'Công đoạn', nowrap: true, render: (v) => statusText('stageStatus', v) }
                 ]}
               />
             </div>
@@ -663,19 +665,11 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
   const [complaints, setComplaints] = useState([]);
   const [reminders, setReminders] = useState([]);
   const [careCars, setCareCars] = useState([]);
-  const [mediaUrls, setMediaUrls] = useState(() => {
-    try { return window.localStorage.getItem(`minihcc_vin_media_${vin}`) || ''; }
-    catch (err) { console.warn('Đọc media xe từ localStorage thất bại:', err); return ''; }
-  });
+  useRecordMedia('vin');
+  const { mediaUrls } = getMedia('vin', vin);
   const [mediaDraft, setMediaDraft] = useState('');
 
   useEffect(() => {
-    try {
-      setMediaUrls(window.localStorage.getItem(`minihcc_vin_media_${vin}`) || '');
-    } catch (err) {
-      console.warn('Đồng bộ media xe theo VIN từ localStorage thất bại:', err);
-      setMediaUrls('');
-    }
     setMediaDraft('');
   }, [vin]);
 
@@ -806,7 +800,7 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
         method: 'PATCH',
         body: JSON.stringify({ stageStatus })
       });
-      onNotify?.(`Cập nhật tiến độ RO ${row.roNo} → ${stageStatus}`);
+      onNotify?.(`Cập nhật tiến độ RO ${row.roNo} → ${statusText('stageStatus', stageStatus)}`);
       await loadAll();
     } catch (e) {
       onNotify?.(e.message, true);
@@ -816,7 +810,7 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
   const sendReminderZalo = async (row) => {
     try {
       await apiFetch(`/api/reminders/${encodeURIComponent(row.cusReminderCodeSys)}/send-zalo`, { method: 'POST' });
-      onNotify?.(`Đã gửi Zalo ZNS nhắc bảo dưỡng đến ${row.customerName}.`);
+      onNotify?.(`Đã ghi nhận lượt nhắc ${row.customerName}, chưa nối cổng Zalo nên khách chưa nhận tin.`);
       await loadAll();
     } catch (e) {
       onNotify?.(e.message, true);
@@ -852,14 +846,7 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
   const mediaList = splitHccMediaUrls(mediaUrls);
   const saveMediaList = (nextList) => {
     const joined = nextList.join('\n');
-    setMediaUrls(joined);
-    try {
-      if (joined) window.localStorage.setItem(`minihcc_vin_media_${vin}`, joined);
-      else window.localStorage.removeItem(`minihcc_vin_media_${vin}`);
-    } catch (e) {
-      console.warn('Lưu media xe vào localStorage thất bại:', e);
-      onNotify?.('Không thể lưu danh sách ảnh xe vào bộ nhớ trình duyệt.', true);
-    }
+    saveMedia('vin', vin, { mediaUrls: joined });
   };
 
   return (
@@ -913,7 +900,7 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
         <>
           <KpiGrid
             items={[
-              { label: 'Số Km hiện tại', value: vehicle.currentKm != null ? `${Number(vehicle.currentKm).toLocaleString('vi-VN')} km` : '—', color: '#00703c' },
+              { label: 'Số Km hiện tại', value: vehicle.currentKm != null ? `${Number(vehicle.currentKm).toLocaleString('vi-VN')} km` : '—', color: '#5c4c00' },
               { label: 'Điểm Hội viên khả dụng', value: Number(vehicle.pointAvail || 0).toLocaleString('vi-VN'), sub: `Hạng ${vehicle.cardTypeUse || '—'} · Thẻ ${vehicle.memberNo || 'Chưa cấp'}` },
               { label: 'Lượt Dịch vụ Xưởng', value: `${ros.length} RO · ${appointments.length} Hẹn`, sub: `${noShows.length} lượt No-Show` },
               { label: 'Chỉ số NPS / Khiếu nại', value: `${avgNps} / ${complaints.length} KN`, sub: `${vinSurveys.length} khảo sát VIN` }
@@ -961,17 +948,7 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
               <input
                 type="file"
                 accept="image/*,video/*,application/pdf"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = '';
-                  if (!f) return;
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    const dataUrl = String(reader.result || '');
-                    if (dataUrl) saveMediaList([...mediaList, dataUrl]);
-                  };
-                  reader.readAsDataURL(f);
-                }}
+                onChange={pickMedia((url) => saveMediaList([...mediaList, url]))}
               />
               {mediaList.length > 0 && (
                 <button type="button" className="vc-btn" onClick={() => saveMediaList([])}>Xóa media</button>
@@ -1022,7 +999,7 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
                       </span>
                     )
                   },
-                  { key: 'reqMemberRegisterStatus', header: 'Trạng thái', nowrap: true }
+                  { key: 'reqMemberRegisterStatus', header: 'Trạng thái', nowrap: true, render: (v) => statusText('reqMemberRegisterStatus', v) }
                 ]}
               />
             </div>
@@ -1085,7 +1062,7 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
                   { key: 'dealerName', header: 'Đại lý' },
                   { key: 'serviceAdvisor', header: 'CVDV' },
                   { key: 'totalAmount', header: 'Tổng tiền', numeric: true, render: (v) => fmtMoney(v) },
-                  { key: 'stageStatus', header: 'Công đoạn', nowrap: true },
+                  { key: 'stageStatus', header: 'Công đoạn', nowrap: true, render: (v) => statusText('stageStatus', v) },
                   {
                     key: 'actions',
                     header: 'Chuyển công đoạn',

@@ -95,6 +95,19 @@ public static class HccMigrator
             """);
 
         statements.Add($"""
+            CREATE TABLE IF NOT EXISTS {T("RecordMedia")} (
+                "Id" {txt} PRIMARY KEY,
+                "Kind" {txt} NOT NULL,
+                "RecordKey" {txt} NOT NULL,
+                "ImageUrl" {txt} NOT NULL,
+                "MediaUrls" {txt} NOT NULL,
+                "UpdatedAt" {dt} NOT NULL,
+                "UpdatedBy" {txt} NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_RecordMedia_Kind_RecordKey" ON {T("RecordMedia")} ("Kind", "RecordKey");
+            """);
+
+        statements.Add($"""
             CREATE TABLE IF NOT EXISTS {T("MstAppointmentTypes")} (
                 "Id" {txt} PRIMARY KEY,
                 "AppointmentType" {txt} NOT NULL,

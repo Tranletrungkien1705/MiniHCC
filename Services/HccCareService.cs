@@ -7,6 +7,10 @@ namespace MiniHCC.Services;
 
 public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStore)
 {
+    /// <summary>Mã theo ngày kèm phần ngẫu nhiên đủ dài: mã cũ chỉ có 899 khả năng mỗi ngày nên dễ trùng và hỏng cả lượt lưu.</summary>
+    public static string NewCode(string prefix) =>
+        $"{prefix}-{DateTime.UtcNow:yyMMdd}-{System.Security.Cryptography.RandomNumberGenerator.GetHexString(8)}";
+
     public async Task<DashboardSummaryDto> GetDashboardSummaryAsync(CancellationToken ct = default)
     {
         var care72h = await db.HccCusCare72hs.AsNoTracking().ToListAsync(ct);
@@ -61,22 +65,25 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
                 DealerName: d.DealerName,
                 Region: d.Region,
                 Care72hTotal: dc.Count,
-                Care72hRate: dc.Count == 0 ? 100.0 : Math.Round(dcDone * 100.0 / dc.Count, 1),
+                Care72hRate: dc.Count == 0 ? null : Math.Round(dcDone * 100.0 / dc.Count, 1),
                 VinSurveysCompleted: ds.Count,
-                AvgCsat: csatVals.Count == 0 ? 4.8 : Math.Round(csatVals.Average(), 2),
-                AvgNps: npsVals.Count == 0 ? 9.1 : Math.Round(npsVals.Average(), 1),
+                AvgCsat: csatVals.Count == 0 ? null : Math.Round(csatVals.Average(), 2),
+                AvgNps: npsVals.Count == 0 ? null : Math.Round(npsVals.Average(), 1),
                 OpenComplaints: dComp);
         }).OrderByDescending(x => x.AvgCsat).ThenByDescending(x => x.VinSurveysCompleted).ToList();
 
-        var trends = new List<DailyCareTrendItem>
-        {
-            new("T2", Math.Max(8, total72h / 3), Math.Max(6, completedVin / 4), Math.Max(5, appointments.Count / 3), Math.Max(2, rescuedNoShows / 3)),
-            new("T3", Math.Max(10, total72h / 2), Math.Max(8, completedVin / 3), Math.Max(7, appointments.Count / 2), Math.Max(3, rescuedNoShows / 2)),
-            new("T4", Math.Max(12, (int)(total72h * 0.7)), Math.Max(10, (int)(completedVin * 0.6)), Math.Max(9, (int)(appointments.Count * 0.6)), Math.Max(4, rescuedNoShows - 2)),
-            new("T5", Math.Max(14, (int)(total72h * 0.8)), Math.Max(11, (int)(completedVin * 0.75)), Math.Max(12, (int)(appointments.Count * 0.75)), Math.Max(4, rescuedNoShows - 1)),
-            new("T6", Math.Max(15, completed72h), completedVin, appointments.Count, rescuedNoShows),
-            new("T7", Math.Max(11, total72h / 2), Math.Max(9, completedVin / 2), Math.Max(11, appointments.Count - 4), Math.Max(3, rescuedNoShows / 2))
-        };
+        // Bảy ngày gần nhất, đếm từ bản ghi thật theo giờ Việt Nam.
+        var callTimes = await db.HccCusCare72hCalls.AsNoTracking().Select(x => x.StartDTime).ToListAsync(ct);
+        var vn = TimeSpan.FromHours(7);
+        var today = now.ToOffset(vn).Date;
+        int On(DateTime day, IEnumerable<DateTimeOffset> times) => times.Count(x => x.ToOffset(vn).Date == day);
+        var surveyTimes = surveys.Where(x => x.FlagZaloSurvey && x.ZaloSurveyDTimeUtc.HasValue).Select(x => x.ZaloSurveyDTimeUtc!.Value).ToList();
+        var trends = Enumerable.Range(-6, 7).Select(offset => today.AddDays(offset)).Select(day => new DailyCareTrendItem(
+            day.ToString("dd/MM"),
+            On(day, callTimes),
+            On(day, surveyTimes),
+            On(day, appointments.Select(x => x.AppointmentDTimeUtc)),
+            On(day, noShows.Where(x => x.NoShowStatus is "B" or "F").Select(x => x.NoShowDTimeUtc)))).ToList();
 
         return new DashboardSummaryDto(
             Total72hQueue: total72h,
@@ -129,9 +136,8 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
 
         if (shouldEscalate && string.IsNullOrWhiteSpace(care.ComplaintCodeSys))
         {
-            var seq = DateTime.UtcNow.ToString("yyMMddHHmmss");
-            var complaintCode = $"KN-{seq[^6..]}-{Random.Shared.Next(10, 99)}";
-            var ticketId = $"ET-{seq[^6..]}-{Random.Shared.Next(10, 99)}";
+            var complaintCode = NewCode("KN");
+            var ticketId = NewCode("ET");
 
             complaint = new HccComplaint
             {
@@ -187,10 +193,10 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
         db.HccCusCare72hCalls.Add(new HccCusCare72hCall
         {
             CusCareCodeSys = care.CusCareCodeSys,
-            CallId = $"CALL72-{DateTime.UtcNow:HHmmss}-{Random.Shared.Next(10, 99)}",
+            CallId = NewCode("CALL72"),
             StartDTime = DateTimeOffset.UtcNow,
             RemoteNumber = care.CustomerPhone,
-            TalkTimeSec = Math.Max(30, req.TalkTimeSec),
+            TalkTimeSec = Math.Max(0, req.TalkTimeSec),
             Outcome = string.IsNullOrWhiteSpace(req.Outcome)
                 ? (shouldEscalate ? "Không hài lòng - Escalated" : "Hài lòng")
                 : req.Outcome.Trim(),
@@ -227,8 +233,8 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
                 ContactedCount: done,
                 SatisfiedCount: sat,
                 EscalatedCount: esc,
-                CompletionRate: rows.Count == 0 ? 100.0 : Math.Round(done * 100.0 / rows.Count, 1),
-                AvgScore: scores.Count == 0 ? 4.8 : Math.Round(scores.Average(), 2));
+                CompletionRate: rows.Count == 0 ? null : Math.Round(done * 100.0 / rows.Count, 1),
+                AvgScore: scores.Count == 0 ? null : Math.Round(scores.Average(), 2));
         }).OrderByDescending(x => x.RoAll).ThenByDescending(x => x.AvgScore).ToList();
     }
 
@@ -242,7 +248,7 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
 
         foreach (var item in req.Items)
         {
-            var dealNo = $"2605DEAL{Random.Shared.Next(2000, 9999)}";
+            var dealNo = NewCode("DEAL");
             var survey = new HccDlsVinSurvey
             {
                 DealNo = dealNo,
@@ -342,7 +348,7 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
 
         var apt = new HccAppointment
         {
-            AppointmentCodeSys = $"APT-{DateTime.UtcNow:yyMMdd}-{Random.Shared.Next(100, 999)}",
+            AppointmentCodeSys = NewCode("APT"),
             DealerCode = dealerCode,
             DealerName = dealerName,
             AppointmentType = appointmentType,
@@ -372,11 +378,11 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
         if (apt is null) return null;
 
         apt.AppointmentStatus = status;
-        if (status == "N" && !await db.HccNoShows.AnyAsync(n => n.VIN == apt.VIN && n.NoShowStatus == "P", ct))
+        if (status == "N" && !await db.HccNoShows.AnyAsync(n => n.VIN == apt.VIN && n.CustomerPhone == apt.CustomerPhone && n.NoShowStatus == "P", ct))
         {
             db.HccNoShows.Add(new HccNoShow
             {
-                NoShowCodeSys = $"NS-{DateTime.UtcNow:yyMMdd}-{Random.Shared.Next(100, 999)}",
+                NoShowCodeSys = NewCode("NS"),
                 DealerCode = apt.DealerCode,
                 DealerName = apt.DealerName,
                 NoShowType = "HEN_KHONG_DEN",
@@ -387,7 +393,7 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
                 VIN = apt.VIN,
                 PlateNo = apt.PlateNo,
                 ModelName = apt.ModelName,
-                Km = 15000,
+                Km = 0,
                 QtyNoShow = 1,
                 NoShowStatus = "P",
                 Remark = $"Tự động chuyển từ lịch hẹn {apt.AppointmentCodeSys}"
@@ -404,6 +410,12 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
     {
         var ns = await db.HccNoShows.FirstOrDefaultAsync(x => x.NoShowCodeSys == idOrCode || x.Id == idOrCode, ct);
         if (ns is null) return (null, null);
+
+        // Giữ chỗ trong một câu lệnh: bấm hai lần không được tạo hai lịch hẹn.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var claimed = await db.HccNoShows.Where(x => x.Id == ns.Id && (x.NoShowStatus == "P" || x.NoShowStatus == "C"))
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.NoShowStatus, "B"), ct);
+        if (claimed == 0) throw new InvalidOperationException($"Khách lỡ hẹn {ns.NoShowCodeSys} đã được đặt lại lịch trước đó.");
 
         var rebooked = await CreateAppointmentAsync(new CreateAppointmentRequest(
             DealerCode: ns.DealerCode,
@@ -422,6 +434,7 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
         ns.RebookedAppointmentCode = rebooked.AppointmentCodeSys;
         ns.Remark = string.IsNullOrWhiteSpace(req.Remark) ? $"Đã đặt lại lịch {rebooked.AppointmentCodeSys}" : req.Remark.Trim();
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
 
         return (ns, rebooked);
     }
@@ -429,8 +442,8 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
     // --- Complaints & eTickets ---
     public async Task<(HccComplaint Complaint, EtTicket Ticket)> CreateComplaintAsync(CreateComplaintRequest req, CancellationToken ct = default)
     {
-        var code = $"KN-{DateTime.UtcNow:yyMMdd}-{Random.Shared.Next(100, 999)}";
-        var tId = $"ET-{DateTime.UtcNow:yyMMdd}-{Random.Shared.Next(100, 999)}";
+        var code = NewCode("KN");
+        var tId = NewCode("ET");
         var dealerCode = (req.DealerCode ?? string.Empty).Trim();
         var tagCode = (req.ComplaintTagCode ?? string.Empty).Trim();
         var levelCode = string.IsNullOrWhiteSpace(req.ComplaintLevelCode) ? "L2" : req.ComplaintLevelCode.Trim();
@@ -502,6 +515,7 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
         if (!string.IsNullOrWhiteSpace(req.ProcessDescription)) comp.ComplaintProcessDescriptions = req.ProcessDescription.Trim();
         if (!string.IsNullOrWhiteSpace(req.DealerCodeAssign)) comp.DealerCodeAssign = req.DealerCodeAssign.Trim();
         if (req.Status is "F" or "C") comp.FinishDTimeUtc ??= DateTimeOffset.UtcNow;
+        else comp.FinishDTimeUtc = null;
 
         if (!string.IsNullOrWhiteSpace(comp.TicketID))
         {
@@ -541,7 +555,7 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
             var avgResp = rows.Count == 0 ? 0 : Math.Round(rows.Average(x => x.TimeDifferenceSec), 0);
             var talkRows = rows.Where(x => x.TalkTimeSec > 0).ToList();
             var avgTalk = talkRows.Count == 0 ? 0 : Math.Round(talkRows.Average(x => x.TalkTimeSec), 0);
-            var rate = rows.Count == 0 ? 100.0 : Math.Round(done * 100.0 / rows.Count, 1);
+            double? rate = rows.Count == 0 ? null : Math.Round(done * 100.0 / rows.Count, 1);
             return new RptCallDetailDto(d.DealerCode, d.DealerName, rows.Count, done, pending, rej, avgResp, avgTalk, rate);
         }).OrderByDescending(x => x.TotalMissedCalls).ToList();
     }
@@ -563,7 +577,7 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
             return (false, consentCheck.ErrorCode, consentCheck.Message, null);
         }
 
-        var code = $"MEMREQ-{DateTime.UtcNow:yyMMdd}-{Random.Shared.Next(100, 999)}";
+        var code = NewCode("MEMREQ");
         var entity = new ReqMemberRegister
         {
             ReqMemberRegisterCode = code,
@@ -612,6 +626,12 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
         var mem = await db.ReqMemberRegisters.FirstOrDefaultAsync(x => x.ReqMemberRegisterCode == idOrCode || x.Id == idOrCode, ct);
         if (mem is null) return null;
 
+        // Đổi trạng thái bằng một câu lệnh có điều kiện: duyệt lại hồ sơ đã duyệt không được cộng điểm lần nữa.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var moved = await db.ReqMemberRegisters
+            .Where(x => x.Id == mem.Id && x.ReqMemberRegisterStatus != "F" && x.ReqMemberRegisterStatus != "C")
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.ReqMemberRegisterStatus, nextStatus), ct);
+        if (moved == 0) throw new InvalidOperationException($"Hồ sơ {mem.ReqMemberRegisterCode} đã duyệt hoặc đã đóng, không đổi được nữa.");
         mem.ReqMemberRegisterStatus = nextStatus;
         if (nextStatus == "F")
         {
@@ -619,12 +639,13 @@ public sealed class HccCareService(AppDbContext db, VinaConsentStore consentStor
             var car = await db.SerCustomerCars.FirstOrDefaultAsync(c => c.VIN == mem.VIN, ct);
             if (car is not null)
             {
-                car.MemberNo ??= $"HTV-MEM-{Random.Shared.Next(8900, 9999)}";
+                car.MemberNo ??= NewCode("HTV-MEM");
                 car.CardTypeUse ??= "Bạc";
                 car.PointAvail += 500;
             }
         }
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return mem;
     }
 

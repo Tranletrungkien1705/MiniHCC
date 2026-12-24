@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { VinaConsentCheckbox, VinaDataGrid, useVinaPageExport, validateVinaConsentState } from '../vinacore-ui';
 import { apiFetch, downloadFile } from '../api';
 import HccModal from '../components/HccModal';
+import { getMedia, useRecordMedia } from '../recordMedia';
+import { statusText } from '../statusText';
 
-const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i;
+const MEDIA_URL_SPLIT_RE = /(?:\r?\n|;\s*(?=https?:|data:|\/)|(?<!base64),\s*(?=https?:|data:|\/))/i;
 
 function buildHccCarSvg(plate = 'XE', model = 'VinaCore') {
   const safePlate = String(plate || 'XE').slice(0, 14).replace(/[<>&"']/g, '');
@@ -11,8 +13,8 @@ function buildHccCarSvg(plate = 'XE', model = 'VinaCore') {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 72">` +
     `<rect width="120" height="72" rx="8" fill="#f1f5f9"/>` +
-    `<path d="M18 46 L28 28 Q36 20 52 20 L78 20 Q92 20 100 32 L106 46 Z" fill="#00703c"/>` +
-    `<rect x="14" y="44" width="92" height="8" rx="3" fill="#005a30"/>` +
+    `<path d="M18 46 L28 28 Q36 20 52 20 L78 20 Q92 20 100 32 L106 46 Z" fill="#5c4c00"/>` +
+    `<rect x="14" y="44" width="92" height="8" rx="3" fill="#433700"/>` +
     `<circle cx="34" cy="54" r="7" fill="#0f172a"/><circle cx="86" cy="54" r="7" fill="#0f172a"/>` +
     `<text x="60" y="13" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="700" fill="#0f172a">${safePlate}</text>` +
     `<text x="60" y="67" text-anchor="middle" font-family="Arial,sans-serif" font-size="7.5" fill="#475569">${safeModel}</text>` +
@@ -21,14 +23,8 @@ function buildHccCarSvg(plate = 'XE', model = 'VinaCore') {
 }
 
 function getGarageFirstThumb(vin, plateNo, modelName) {
-  try {
-    const raw = window.localStorage.getItem(`minihcc_vin_media_${vin}`) || '';
-    const first = raw.split(MEDIA_URL_SPLIT_RE).map((s) => s.trim()).find((u) => u && !/^data:(video|application\/pdf)/i.test(u) && !/\.(mp4|webm|pdf)(?:[?#].*)?$/i.test(u));
-    if (first) return first;
-  } catch (e) {
-    console.warn('Không thể đọc ảnh xe từ localStorage:', e);
-  }
-  return buildHccCarSvg(plateNo, modelName);
+  const first = getMedia('vin', vin).mediaUrls.split(MEDIA_URL_SPLIT_RE).map((s) => s.trim()).find((u) => u && !/^data:(video|application\/pdf)/i.test(u) && !/\.(mp4|webm|pdf)(?:[?#].*)?$/i.test(u));
+  return first || buildHccCarSvg(plateNo, modelName);
 }
 
 const EXPORT_META = {
@@ -55,6 +51,7 @@ const EXPORT_META = {
 };
 
 export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refreshKey, onNotify, onTabChange, onOpenVehicle }) {
+  useRecordMedia('vin');
   const [tab, setTab] = useState(initialTab);
   const [campaigns, setCampaigns] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -126,7 +123,7 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
         method: 'POST',
         body: JSON.stringify({ additionalRecipients: 50 })
       });
-      onNotify?.(`Đã phát hành thêm 50 tin ZNS qua ${updated.zaloCpnCode}!`);
+      onNotify?.(`Đã ghi nhận 50 lượt gửi của ${updated.zaloCpnCode}, chưa nối cổng Zalo nên khách chưa nhận tin.`);
       await loadAll();
     } catch (ex) {
       onNotify?.(ex.message, true);
@@ -218,7 +215,7 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
             { key: 'sentCount', header: 'Đã gửi', numeric: true },
             { key: 'deliveredCount', header: 'Thành công', numeric: true },
             { key: 'surveyCompletedCount', header: 'Phản hồi', numeric: true },
-            { key: 'zaloCpnStatus', header: 'Trạng thái', nowrap: true },
+            { key: 'zaloCpnStatus', header: 'Trạng thái', nowrap: true, render: (v) => statusText('zaloCpnStatus', v) },
             {
               key: 'actions',
               header: 'Phát hành',
@@ -275,7 +272,7 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
                 </span>
               )
             },
-            { key: 'reqMemberRegisterStatus', header: 'Trạng thái', nowrap: true },
+            { key: 'reqMemberRegisterStatus', header: 'Trạng thái', nowrap: true, render: (v) => statusText('reqMemberRegisterStatus', v) },
             {
               key: 'actions',
               header: 'Phê duyệt',
@@ -294,7 +291,7 @@ export default function ZaloAndLoyaltyPage({ initialTab = 'zalo-campaigns', refr
       ) : null}
 
       {tab === 'garage' ? (
-        <div data-no-row-detail="true">
+        <div data-no-row-detail="true" style={{ minWidth: 0 }}>
           <VinaDataGrid
             rows={garage}
             rowKey={(r) => r.vin}

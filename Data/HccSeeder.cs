@@ -7,6 +7,42 @@ namespace MiniHCC.Data;
 
 public static class HccSeeder
 {
+    public const string DemoPassword = "Hcc@2026";
+
+    /// <summary>
+    /// Chỉ tạo tài khoản quản trị còn thiếu, lấy email và mật khẩu ban đầu từ biến môi trường
+    /// VINA_GLOBAL_ADMIN_EMAILS và SEED_ADMIN_PASSWORD. Tài khoản đã có thì không ghi gì: mật khẩu, vai và trạng thái khóa là của người dùng.
+    /// </summary>
+    public static async Task UpsertGlobalAdminsAsync(AppDbContext db, string? emails, string? password, CancellationToken ct = default)
+    {
+        var admins = (emails ?? "").ToLowerInvariant()
+            .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToArray();
+        if (admins.Length == 0 || string.IsNullOrWhiteSpace(password))
+        {
+            const string missing = "Thiếu VINA_GLOBAL_ADMIN_EMAILS hoặc SEED_ADMIN_PASSWORD: không tạo tài khoản quản trị mới.";
+            Console.Error.WriteLine(await db.AppUsers.AnyAsync(u => u.Role == "Admin", ct) ? missing : "LỖI: chưa có quản trị nào. Đặt biến môi trường rồi khởi động lại. " + missing);
+            return;
+        }
+
+        foreach (var email in admins)
+        {
+            if (await db.AppUsers.AnyAsync(u => u.Email.ToLower() == email, ct)) continue;
+            var id = Guid.NewGuid().ToString("N")[..12];
+            db.AppUsers.Add(new AppUser
+            {
+                Id = "u-admin-" + id,
+                UserCode = "HCC-ADM-" + id.ToUpperInvariant(),
+                Email = email,
+                FullName = email,
+                Role = "Admin",
+                DealerCode = "HQ_HTV",
+                PasswordHash = HccAuthService.HashPassword(password),
+                FlagActive = true
+            });
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
     public static async Task SeedAsync(
         AppDbContext db,
         VinaConsentStore? consentStore = null,
@@ -16,7 +52,7 @@ public static class HccSeeder
 
         if (!await db.AppUsers.AnyAsync(ct))
         {
-            var demoPass = HccAuthService.HashPassword("Hcc@2026");
+            var demoPass = HccAuthService.HashPassword(DemoPassword);
             var users = new[]
             {
                 new AppUser { Id = "u-admin", UserCode = "HCC-ADM-01", Email = "admin@vinahcc.vn", FullName = "Nguyễn Hoàng Nam (Admin HCC)", Phone = "0901000101", Role = "Admin", DealerCode = "HQ_HTV", PasswordHash = demoPass },
@@ -45,63 +81,7 @@ public static class HccSeeder
             }
         }
 
-        var globalAdmins = new (string Id, string UserCode, string Email, string FullName, string Phone, string PasswordHash)[]
-        {
-            ("u-admin-kientlt59", "HCC-ADM-KIENTLT59", "kientlt59@mmail.com", "Kien Admin", "0901000111", "shUP3s5d42D8TaqdivdyWQ==.r7DX/qpC1bHyROPOdvJyYhInXziMeDyIt3G5fz8fkM0="),
-            ("u-admin-kientlt59-gmail", "HCC-ADM-KIENTLT59-GMAIL", "kientlt59@gmail.com", "Kien Admin", "0901000114", "shUP3s5d42D8TaqdivdyWQ==.r7DX/qpC1bHyROPOdvJyYhInXziMeDyIt3G5fz8fkM0="),
-            ("u-admin-tltkien1705", "HCC-ADM-TLTKIEN1705", "tltkien1705@gmail.com", "Kien TLT Admin", "0901000112", "VrC6ATBe5UZ02DvNaskN9g==.BvzEsep3LXzbvfgGBramh8O+NYt/h+rwreLOkqN9pxM="),
-            ("u-admin-vun75584", "HCC-ADM-VUN75584", "vun75584@gmail.com", "Vu Admin", "0901000113", "I2auZhfN2v8SK8BfSM/JnA==.E10BJrPAzBO50zWpyZWU11UDOxiucnrKH6F4s6pz1fw=")
-        };
-        var upsertedAdmins = new List<AppUser>();
-        foreach (var (id, userCode, email, fullName, phone, pwdHash) in globalAdmins)
-        {
-            var existingUser = await db.AppUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
-            if (existingUser is null)
-            {
-                existingUser = new AppUser
-                {
-                    Id = id,
-                    UserCode = userCode,
-                    Email = email,
-                    FullName = fullName,
-                    Phone = phone,
-                    Role = "Admin",
-                    DealerCode = "HQ_HTV",
-                    PasswordHash = pwdHash,
-                    FlagActive = true
-                };
-                db.AppUsers.Add(existingUser);
-            }
-            else
-            {
-                existingUser.FullName = string.IsNullOrWhiteSpace(existingUser.FullName) ? fullName : existingUser.FullName;
-                existingUser.Role = "Admin";
-                existingUser.FlagActive = true;
-                existingUser.PasswordHash = pwdHash;
-            }
-            upsertedAdmins.Add(existingUser);
-        }
-        await db.SaveChangesAsync(ct);
-
-        if (consentStore is not null)
-        {
-            foreach (var u in upsertedAdmins)
-            {
-                var status = await consentStore.GetStatusAsync(u.Id, u.Email, ct);
-                if (status.LatestRecord is null)
-                {
-                    await consentStore.AcceptAsync(new AcceptConsentRequest(
-                        UserId: u.Id,
-                        Email: u.Email,
-                        FullName: u.FullName,
-                        Phone: u.Phone,
-                        Role: u.Role,
-                        SystemCode: "MiniHCC",
-                        ConsentProfileAndLogin: true,
-                        ConsentPreferencesAndAiHistory: true), ct: ct);
-                }
-            }
-        }
+        await UpsertGlobalAdminsAsync(db, Environment.GetEnvironmentVariable("VINA_GLOBAL_ADMIN_EMAILS"), Environment.GetEnvironmentVariable("SEED_ADMIN_PASSWORD"), ct);
 
         if (!await db.MstDealers.AnyAsync(ct))
         {

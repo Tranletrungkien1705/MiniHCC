@@ -34,9 +34,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<CallCallback> CallCallbacks => Set<CallCallback>();
     public DbSet<ZaloTemplate> ZaloTemplates => Set<ZaloTemplate>();
     public DbSet<CpnZaloCampaign> CpnZaloCampaigns => Set<CpnZaloCampaign>();
+    public DbSet<RecordMedia> RecordMedia => Set<RecordMedia>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<RecordMedia>().HasIndex(x => new { x.Kind, x.RecordKey }).IsUnique();
         if (Database.IsNpgsql())
         {
             modelBuilder.HasDefaultSchema("minihcc");

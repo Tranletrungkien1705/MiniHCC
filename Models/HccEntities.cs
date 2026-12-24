@@ -11,7 +11,7 @@ public sealed class AppUser
     [MaxLength(32)] public string? Phone { get; set; }
     [MaxLength(64)] public string Role { get; set; } = "CareAgent";
     [MaxLength(32)] public string? DealerCode { get; set; }
-    [MaxLength(256)] public string PasswordHash { get; set; } = string.Empty;
+    [System.Text.Json.Serialization.JsonIgnore] [MaxLength(256)] public string PasswordHash { get; set; } = string.Empty;
     public bool FlagActive { get; set; } = true;
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 }

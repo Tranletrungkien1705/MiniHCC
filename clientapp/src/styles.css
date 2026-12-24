@@ -1,15 +1,18 @@
 :root {
+  --vc-brand: #5c4c00;
+  --vc-brand-dk: #433700;
+  --vc-brand-soft: #fbf5e1;
   --hcc-navy: #0f172a;
-  --hcc-blue: #00703c;
-  --hcc-brand: #00703c;
-  --hcc-brand-dk: #005a30;
-  --hcc-brand-soft: #ecfdf5;
+  --hcc-blue: #5c4c00;
+  --hcc-brand: #5c4c00;
+  --hcc-brand-dk: #433700;
+  --hcc-brand-soft: #fbf5e1;
   --hcc-sky: #0284c7;
   --hcc-bg: #f8fafc;
   --hcc-card: #ffffff;
   --hcc-border: #e2e8f0;
   --hcc-muted: #64748b;
-  --vc-blue: #00703c;
+  --vc-blue: #5c4c00;
 }
 
 body {
@@ -50,9 +53,9 @@ body {
 }
 
 .vc-sidebar-toggle-btn:hover {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
-  color: #00703c;
+  background: #fbf5e1;
+  border-color: #e0d29f;
+  color: #5c4c00;
 }
 
 @media (min-width: 1025px) {
@@ -117,7 +120,7 @@ body {
   height: 34px;
   flex: 0 0 34px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #008a4a, #00703c);
+  background: linear-gradient(135deg, #008a4a, #5c4c00);
   color: #ffffff;
   font-size: 13px;
   font-weight: 800;
@@ -165,6 +168,7 @@ body {
 
 .hcc-user-label {
   overflow: hidden;
+  line-height: 1.6;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -191,13 +195,13 @@ body {
 }
 
 .vc-btn-primary {
-  background: #00703c;
-  border-color: #00703c;
+  background: #5c4c00;
+  border-color: #5c4c00;
   color: #ffffff;
 }
 
 .vc-btn-primary:hover:not(:disabled) {
-  background: #005a30;
+  background: #433700;
 }
 
 .hcc-kpi-card {
@@ -425,7 +429,7 @@ body {
   max-width: calc(100vw - 24px);
 }
 
-.hcc-toast-ok { background: #064e3b; color: #ecfdf5; }
+.hcc-toast-ok { background: #064e3b; color: #fbf5e1; }
 .hcc-toast-err { background: #991b1b; color: #fef2f2; }
 
 .hcc-tab-strip {

@@ -3,6 +3,9 @@ import { VinaConsentCheckbox, validateVinaConsentState } from '../vinacore-ui';
 import { apiFetch, saveAuth } from '../api';
 import HccModal from './HccModal';
 
+// Tài khoản mẫu chỉ mở trên máy phát triển, máy chủ thật từ chối mật khẩu này.
+const IS_LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
 const DEMO_ACCOUNTS = [
   { label: 'Admin HCC', email: 'admin@vinahcc.vn', role: 'Admin' },
   { label: 'Tổng đài 72h', email: 'care72h@vinahcc.vn', role: 'CareAgent' },
@@ -19,8 +22,8 @@ export default function AuthModal({
   ssoRegisterUrl = 'https://minisso-pw2f.onrender.com/register'
 }) {
   const [mode, setMode] = useState('login');
-  const [email, setEmail] = useState('care72h@vinahcc.vn');
-  const [password, setPassword] = useState('Hcc@2026');
+  const [email, setEmail] = useState(IS_LOCAL ? 'care72h@vinahcc.vn' : '');
+  const [password, setPassword] = useState(IS_LOCAL ? 'Hcc@2026' : '');
   const [showPw, setShowPw] = useState(false);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -164,7 +167,7 @@ export default function AuthModal({
         </div>
       )}
 
-      {mode === 'login' ? (
+      {mode === 'login' && IS_LOCAL ? (
         <div style={{ margin: '12px 0' }}>
           <div style={{ fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
             Hoặc chuyển nhanh tài khoản nghiệp vụ nội bộ (Demo · MK: Hcc@2026):
@@ -211,9 +214,9 @@ export default function AuthModal({
                 type="button"
                 onClick={() => setShowPw((v) => !v)}
                 aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, cursor: 'pointer', fontSize: 16 }}
+                style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, cursor: 'pointer', fontSize: 12 }}
               >
-                {showPw ? '🙈' : '👁'}
+                {showPw ? 'Ẩn' : 'Hiện'}
               </button>
             </div>
           </div>

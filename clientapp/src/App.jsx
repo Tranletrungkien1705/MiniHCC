@@ -359,7 +359,7 @@ function AppInner() {
       );
     }
     if (activeKey === 'dashboard') {
-      return <DashboardPage onNavigate={navigateSection} refreshKey={refreshKey} onNotify={notify} />;
+      return <DashboardPage onNavigate={navigateSection} onOpenComplaint={openComplaintDetail} refreshKey={refreshKey} onNotify={notify} />;
     }
     if (activeKey === 'care72h' || activeKey === 'vin-survey' || activeKey === 'reports') {
       return (
@@ -408,7 +408,7 @@ function AppInner() {
     if (activeKey.startsWith('master:')) {
       return <MasterHubPage entityKey={activeKey.slice(7)} refreshKey={refreshKey} onNotify={notify} />;
     }
-    return <DashboardPage onNavigate={navigateSection} refreshKey={refreshKey} onNotify={notify} />;
+    return <DashboardPage onNavigate={navigateSection} onOpenComplaint={openComplaintDetail} refreshKey={refreshKey} onNotify={notify} />;
   };
 
   if (!session.checked || (!isAuthenticated && (!ssoError || ssoRetrying))) {
