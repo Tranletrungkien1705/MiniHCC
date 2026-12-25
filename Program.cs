@@ -233,6 +233,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+app.Use(MiniHCC.Services.AccountGate.InvokeAsync);
 
 // Lỗi do dữ liệu nhập phải trả 400/409 kèm lý do, không phải 500 trống.
 app.Use(async (ctx, next) =>
