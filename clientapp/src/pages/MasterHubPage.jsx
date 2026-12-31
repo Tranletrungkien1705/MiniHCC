@@ -3,6 +3,7 @@ import { VinaDataGrid, useVinaPageExport } from '../vinacore-ui';
 import { MASTER_DEFINITIONS } from '../data/masterRegistry';
 import { apiFetch, exportCurrentTable } from '../api';
 import HccModal from '../components/HccModal';
+import './hcc-master-catalog-presentation.css';
 
 function formatExportCell(col, row) {
   const raw = row?.[col.key];
@@ -133,7 +134,7 @@ export default function MasterHubPage({ entityKey, refreshKey, onNotify }) {
   ];
 
   return (
-    <div style={{ display: 'grid', gap: '14px' }}>
+    <div className={entityKey === 'car-models' || entityKey === 'trademarks' ? 'hcc-master-catalog-presentation' : undefined} style={{ display: 'grid', gap: '14px' }}>
       <div className="hcc-section-header">
         <div>
           <h2 className="hcc-section-title">Danh mục Master: {def.label}</h2>

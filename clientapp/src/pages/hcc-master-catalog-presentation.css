@@ -1,0 +1,133 @@
+/* Existing HCC model and trademark masters only. Original grid and actions. */
+.hcc-master-catalog-presentation {
+  --hmc-ink: #342b12;
+  --hmc-muted: #665a3f;
+  --hmc-gold: #846a22;
+  --hmc-line: #e5dbc1;
+  --hmc-soft: #f8f4e8;
+  --hmc-surface: #fff;
+  width: 100%; max-width: 100%; min-width: 0; gap: 0 !important; margin-bottom: 80px;
+  color: var(--hmc-ink); background: var(--hmc-surface); border: 1px solid var(--hmc-line);
+  border-radius: 17px; box-shadow: 0 14px 36px -30px #3e340e66;
+}
+.hcc-master-catalog-presentation *, .hcc-master-catalog-presentation *::before,
+.hcc-master-catalog-presentation *::after { box-sizing: border-box; }
+.hcc-master-catalog-presentation > .hcc-section-header {
+  margin: 0; padding: clamp(16px, 2.2vw, 26px); background: linear-gradient(118deg, #342b12, #584819);
+  border-radius: 16px 16px 0 0; color: #fff;
+}
+.hcc-master-catalog-presentation > .hcc-section-header .hcc-section-title {
+  margin: 0 0 8px; color: #fff; font-size: clamp(19px, 2.25vw, 27px); font-weight: 680;
+  letter-spacing: -.025em; line-height: 1.28; overflow-wrap: anywhere;
+}
+.hcc-master-catalog-presentation > .hcc-section-header .hcc-section-sub {
+  color: #f6ecce; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere;
+}
+.hcc-master-catalog-presentation > .vc-datagrid {
+  min-width: 0; max-width: 100%; padding: 0; border: none; border-radius: 0 0 16px 16px;
+  background: var(--hmc-surface); box-shadow: none; transform: none !important;
+}
+.hcc-master-catalog-presentation .vc-datagrid-toolbar {
+  margin: 0; padding: 12px clamp(10px, 1.9vw, 19px); min-width: 0; gap: 10px;
+  border-bottom: 1px solid var(--hmc-line); background: var(--hmc-soft);
+}
+.hcc-master-catalog-presentation .vc-datagrid-toolbar > div { min-width: 0; max-width: 100%; }
+.hcc-master-catalog-presentation .vc-datagrid-filters { flex: 1 1 280px; min-width: 0; gap: 8px; }
+.hcc-master-catalog-presentation .vc-datagrid .vc-search-input {
+  min-width: 0; max-width: 100%; width: min(100%, 385px); padding: 9px 12px; font-size: 16px;
+  color: var(--hmc-ink); background: var(--hmc-surface); border: 1px solid var(--hmc-line); border-radius: 10px;
+}
+.hcc-master-catalog-presentation .vc-density-group { max-width: 100%; border-color: var(--hmc-line); background: var(--hmc-surface); overflow: visible; }
+.hcc-master-catalog-presentation .vc-density-btn { color: var(--hmc-muted); }
+.hcc-master-catalog-presentation .vc-density-btn.active { background: var(--hmc-ink); color: var(--hmc-surface); }
+.hcc-master-catalog-presentation .vc-datagrid .vc-btn,
+.hcc-master-catalog-presentation .vc-datagrid .vc-density-btn,
+.hcc-master-catalog-presentation .vc-datagrid .vc-input,
+.hcc-master-catalog-presentation .vc-datagrid .vc-select,
+.hcc-master-catalog-presentation .vc-modal .vc-btn,
+.hcc-master-catalog-presentation .vc-modal .hcc-field input,
+.hcc-master-catalog-presentation .vc-modal .hcc-field select {
+  min-height: 44px; min-width: 44px; max-width: 100%; transform: none !important;
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.hcc-master-catalog-presentation .vc-datagrid .vc-btn:not(.vc-btn-primary) {
+  border-color: var(--hmc-line); background: var(--hmc-surface); color: var(--hmc-ink); box-shadow: none;
+}
+.hcc-master-catalog-presentation .vc-datagrid .vc-btn:focus-visible,
+.hcc-master-catalog-presentation .vc-datagrid .vc-density-btn:focus-visible,
+.hcc-master-catalog-presentation .vc-datagrid .vc-input:focus-visible,
+.hcc-master-catalog-presentation .vc-datagrid .vc-select:focus-visible,
+.hcc-master-catalog-presentation .vc-modal .vc-btn:focus-visible,
+.hcc-master-catalog-presentation .vc-modal input:focus-visible,
+.hcc-master-catalog-presentation .vc-modal select:focus-visible {
+  outline: 3px solid var(--hmc-gold); outline-offset: 2px;
+}
+.hcc-master-catalog-presentation .vc-table-wrap {
+  min-width: 0; width: 100%; max-width: 100%; max-height: min(65vh, 590px); min-height: 210px;
+  overflow: auto; overscroll-behavior-x: contain; border: 0; border-radius: 0;
+  scrollbar-width: thin; scrollbar-color: var(--hmc-gold) transparent;
+}
+.hcc-master-catalog-presentation .vc-table-wrap table.vc-table {
+  min-width: max-content; width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px;
+}
+.hcc-master-catalog-presentation .vc-table-wrap .vc-table thead th {
+  position: sticky; top: 0; z-index: 2; background: var(--hmc-soft); color: var(--hmc-ink);
+  border-bottom: 1px solid var(--hmc-line); box-shadow: none; padding: 13px 14px; letter-spacing: .025em; line-height: 1.35;
+}
+.hcc-master-catalog-presentation .vc-table-wrap .vc-table tbody td {
+  padding: 9px 14px; color: var(--hmc-ink); border-bottom: 1px solid var(--hmc-line); line-height: 1.45;
+}
+.hcc-master-catalog-presentation .vc-table-wrap .vc-table td:last-child > div { justify-content: flex-end; }
+.hcc-master-catalog-presentation .vc-pagination {
+  margin: 0; padding: 10px clamp(10px, 1.9vw, 19px); border-top: 1px solid var(--hmc-line);
+  border-radius: 0 0 16px 16px; background: var(--hmc-soft); color: var(--hmc-muted); min-width: 0; gap: 10px;
+}
+.hcc-master-catalog-presentation .vc-pagination-controls { min-width: 0; max-width: 100%; flex-wrap: wrap; gap: 6px; }
+.hcc-master-catalog-presentation .vc-modal-backdrop .vc-modal {
+  margin: 0; padding: clamp(12px, 2vw, 22px); border: 1px solid var(--hmc-line);
+  max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto;
+  color: var(--hmc-ink); background: var(--hmc-surface); animation: none !important; transform: none !important;
+}
+.hcc-master-catalog-presentation .vc-modal .hcc-modal-head { margin-bottom: 14px; gap: 10px; }
+.hcc-master-catalog-presentation .vc-modal .hcc-section-title { overflow-wrap: anywhere; color: var(--hmc-ink); }
+.hcc-master-catalog-presentation .vc-modal .hcc-form-grid { min-width: 0; }
+.hcc-master-catalog-presentation .vc-modal .hcc-form-grid > label { min-height: 44px; }
+.hcc-master-catalog-presentation .vc-modal .hcc-field label { color: var(--hmc-ink); }
+.hcc-master-catalog-presentation .vc-modal .hcc-field input,
+.hcc-master-catalog-presentation .vc-modal .hcc-field select {
+  font-size: 16px; color: var(--hmc-ink); background: var(--hmc-surface); border-color: var(--hmc-line);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hcc-master-catalog-presentation .vc-table-wrap .vc-table tbody tr:hover { background: var(--hmc-soft); }
+  .hcc-master-catalog-presentation .vc-datagrid .vc-btn:not(.vc-btn-primary):not(:disabled):hover {
+    background: var(--hmc-soft); border-color: var(--hmc-gold);
+  }
+}
+@media (min-width: 1100px) {
+  .hcc-master-catalog-presentation .vc-table-wrap table.vc-table { min-width: 0; }
+}
+@media (max-width: 700px) {
+  .hcc-master-catalog-presentation { border-radius: 13px; }
+  .hcc-master-catalog-presentation > .hcc-section-header { border-radius: 12px 12px 0 0; }
+  .hcc-master-catalog-presentation > .vc-datagrid { border-radius: 0 0 12px 12px; }
+  .hcc-master-catalog-presentation .vc-datagrid-toolbar { align-items: flex-start; }
+  .hcc-master-catalog-presentation .vc-datagrid-filters { flex: 1 1 100%; }
+  .hcc-master-catalog-presentation .vc-datagrid .vc-search-input { width: 100%; }
+  .hcc-master-catalog-presentation .vc-table-wrap { max-height: 55vh; }
+  .hcc-master-catalog-presentation .vc-pagination-controls { width: 100%; }
+  .hcc-master-catalog-presentation .vc-pagination { border-radius: 0 0 12px 12px; }
+}
+@media (prefers-color-scheme: dark) {
+  .hcc-master-catalog-presentation {
+    --hmc-gold: #e2ca84; --hmc-ink: #f6edd7; --hmc-muted: #d5c6a5;
+    --hmc-line: #65593d; --hmc-soft: #3a3325; --hmc-surface: #28241c;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hcc-master-catalog-presentation .vc-datagrid .vc-btn,
+  .hcc-master-catalog-presentation .vc-datagrid .vc-input,
+  .hcc-master-catalog-presentation .vc-datagrid .vc-select,
+  .hcc-master-catalog-presentation .vc-datagrid .vc-density-btn,
+  .hcc-master-catalog-presentation .vc-datagrid .vc-table tbody tr,
+  .hcc-master-catalog-presentation .vc-modal .vc-btn { transition: none !important; animation: none !important; }
+}
