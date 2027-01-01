@@ -255,13 +255,20 @@ public static class HccEndpoints
         });
 
         // --- Complaints, eTickets, Voice Callbacks ---
-        api.MapGet("/complaints", async (AppDbContext db, string? status, CancellationToken ct) =>
+        api.MapGet("/complaints", async (HttpContext http, AppDbContext db, string? status, CancellationToken ct) =>
         {
+            var scope = HccAuthorityBoundary.ReadScope(http, HccReadAction.Complaints);
+            if (!scope.Allowed) return Results.Json(new { error = scope.Error }, statusCode: scope.Status);
             var q = db.HccComplaints.AsNoTracking().AsQueryable();
+            if (scope.DealerCode is { } dealer)
+            {
+                var collation = HccDealerAuthority.ExactCollation(db);
+                q = q.Where(x => EF.Functions.Collate(x.DealerCode, collation) == dealer);
+            }
             if (!string.IsNullOrWhiteSpace(status)) q = q.Where(x => x.ComplaintStatus == status);
             var list = await q.ToListAsync(ct);
             return Results.Ok(list.OrderByDescending(x => x.ComplaintDTimeUtc).ToList());
-        });
+        }).WithMetadata(new HccScopedRead(HccReadAction.Complaints));
 
         api.MapPost("/complaints", async (CreateComplaintRequest req, HccCareService svc, CancellationToken ct) =>
         {
@@ -383,8 +390,18 @@ public static class HccEndpoints
             return updated is null ? Results.NotFound() : Results.Ok(updated);
         });
 
-        api.MapGet("/garage", async (AppDbContext db, CancellationToken ct) =>
-            Results.Ok(await db.SerCustomerCars.AsNoTracking().OrderBy(x => x.CustomerCode).ToListAsync(ct)));
+        api.MapGet("/garage", async (HttpContext http, AppDbContext db, CancellationToken ct) =>
+        {
+            var scope = HccAuthorityBoundary.ReadScope(http, HccReadAction.Garage);
+            if (!scope.Allowed) return Results.Json(new { error = scope.Error }, statusCode: scope.Status);
+            var q = db.SerCustomerCars.AsNoTracking().AsQueryable();
+            if (scope.DealerCode is { } dealer)
+            {
+                var collation = HccDealerAuthority.ExactCollation(db);
+                q = q.Where(x => EF.Functions.Collate(x.DealerCode, collation) == dealer);
+            }
+            return Results.Ok(await q.OrderBy(x => x.CustomerCode).ToListAsync(ct));
+        }).WithMetadata(new HccScopedRead(HccReadAction.Garage));
 
         api.MapPost("/garage", async (SerCustomerCar item, AppDbContext db, CancellationToken ct) =>
         {

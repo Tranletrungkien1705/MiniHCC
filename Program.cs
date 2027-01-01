@@ -184,6 +184,13 @@ builder.Services.Configure<ForwardedHeadersOptions>(opts =>
     opts.KnownProxies.Clear();
 });
 
+// Enforce-only outer header filter, registered before VinaCore startup filters (host wraps in reverse order).
+var hccAuthorityMode = new HccAuthorityRuntimeMode(builder.Configuration["HccAuthority:Mode"]);
+builder.Services.AddSingleton(hccAuthorityMode);
+builder.Services.AddSingleton<IHccCentralAuthorityProof, DenyHccCentralAuthorityProof>();
+if (hccAuthorityMode.IsEnforce)
+    builder.Services.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, HccAuthorityNoStoreStartupFilter>();
+
 // Register VinaCore Platform (PdfSharpCore FontResolver, ND 13/2023 Consent, Actionable Copilot)
 builder.Services.AddVinaCorePlatform(opts =>
 {
@@ -229,10 +236,22 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseCors();
-app.UseDefaultFiles();
-app.UseStaticFiles();
-app.UseAuthentication();
-app.UseAuthorization();
+if (hccAuthorityMode.IsOff)
+{
+    // Exact legacy pipeline while authority is Off; no authority-only headers or auth/client changes.
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+    app.UseAuthentication();
+    app.UseAuthorization();
+}
+else
+{
+    app.UseWhen(HccAuthorityBoundary.AllowStatic, branch => { branch.UseDefaultFiles(); branch.UseStaticFiles(); });
+    app.UseRouting();
+    app.UseAuthentication();
+    app.Use((HttpContext ctx, RequestDelegate next) => HccAuthorityBoundary.InvokeAsync(ctx, next, ssoAuthority));
+    app.UseAuthorization();
+}
 app.Use(MiniHCC.Services.AccountGate.InvokeAsync);
 
 // Lỗi do dữ liệu nhập phải trả 400/409 kèm lý do, không phải 500 trống.
@@ -316,7 +335,7 @@ app.MapFallback(async ctx =>
     }
     ctx.Response.StatusCode = StatusCodes.Status200OK;
     await ctx.Response.WriteAsync("<!doctype html><html><body>MiniHCC API Ready</body></html>");
-}).AllowAnonymous();
+}).AllowAnonymous().WithMetadata(new HccSpaShell());
 
 app.Run();
 
