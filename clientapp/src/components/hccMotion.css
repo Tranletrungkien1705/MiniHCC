@@ -83,3 +83,10 @@ html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar :is(.hcc-cmd-btn
 .hcc-motion-root .hcc-complaints-workspace > *,
 .hcc-motion-root .hcc-complaints-workspace .vc-datagrid,
 .hcc-motion-root .hcc-complaints-workspace .vc-table-wrap {min-width:0;max-width:100%;}
+
+/* Full session stage uses its own existing boot colors, not the inline paper tokens. */
+.hcc-pending.suite-wait--full {
+  --suite-muted:var(--suite-boot-muted);
+  --suite-wait-track:var(--suite-boot-rim);
+  --suite-wait-accent:var(--suite-boot-accent);
+}
