@@ -141,7 +141,7 @@ export default function ComplaintsAndCallPage({ initialTab = 'complaints', refre
   };
 
   return (
-    <div style={{ display: 'grid', gap: '14px' }}>
+    <div className="hcc-complaints-workspace" style={{ display: 'grid', gap: '14px' }}>
       <div className="hcc-section-header">
         <div>
           <h2 className="hcc-section-title">Quản lý Khiếu nại SLA, eTicket &amp; Tổng đài Callback</h2>

@@ -1,0 +1,85 @@
+/* MiniHCC: brushed brass concierge identity; staff-care views keep a calmer paper surface. */
+.hcc-motion-root[data-suite-motion-root], .hcc-pending {
+ --suite-chrome:#342a18; --suite-hover:#554324; --suite-chrome-ink:#fffaf0;
+ --suite-rim:#a08b60; --suite-focus:#ffe0a1; --suite-focus-light:#765500; --suite-press:#d0b477;
+ --suite-sheen:rgba(255,224,161,.23); --suite-action-sheen:rgba(195,156,69,.19);
+ --suite-paper:#f8f4e8; --suite-ink:#302815; --suite-muted:#66593b; --suite-line:#e2d8bd;
+ --suite-wait-track:#e0d4b1; --suite-wait-accent:#977421;
+ --suite-boot-background:linear-gradient(120deg,#221c11,#342a18 72%); --suite-boot-ink:#fffaf0;
+ --suite-boot-rim:#a9946b; --suite-boot-accent:#f0cc81; --suite-boot-muted:#f1e2c3;
+}
+.hcc-motion-root[data-hcc-mode="care"] > .vsky-main {
+ background:#f7f7ef; --suite-action-sheen:rgba(69,125,107,.20); --suite-focus-light:#315b52;
+}
+.hcc-motion-root[data-hcc-mode="care"] .hcc-care-detail > .vc-card:first-child {
+ border-inline-start:4px solid #987b3d; background:#fffdf5; box-shadow:0 4px 15px #31251c0b;
+}
+.hcc-motion-root[data-hcc-mode="care"] .hcc-care-detail .hcc-section-title {
+ color:#253e35; overflow-wrap:anywhere;
+}
+.hcc-motion-root .ch .hcc-pending {
+ min-height:84px; margin-top:10px; padding:10px; background:#f8f4e8; border:none; place-items:start;
+}
+.hcc-motion-root .ch .hcc-pending .suite-wait__mark {width:42px;}
+.hcc-motion-root .ch .hcc-pending .suite-wait__copy p {margin:0;}
+.hcc-motion-root .hcc-pending.suite-wait--inline {min-height:clamp(160px,28vh,300px);}
+html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar :is(.hcc-cmd-btn,.hcc-user-btn,.hcc-logout-btn) {
+ color:var(--suite-chrome-ink);background:#4b3b23;border-color:#947c4c;min-height:36px;
+}
+html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar :is(.hcc-cmd-btn,.hcc-user-btn,.hcc-logout-btn):is(:hover,:focus-visible) {
+ color:var(--suite-chrome-ink);background:var(--suite-hover);border-color:var(--suite-focus);
+}
+.hcc-motion-root :is(.ch-link,.ch li button,.vs-keys button,.hcc-care-detail .vc-btn,.hcc-page-subbar .vc-btn,.hcc-cmd-item):focus-visible {
+ outline:2px solid var(--suite-focus-light);outline-offset:3px;
+}
+.hcc-motion-root :is(.ch-link,.ch li button,.vs-keys button,.hcc-care-detail .vc-btn,.hcc-page-subbar .vc-btn,.hcc-cmd-item):not(:disabled):active {
+ box-shadow:inset 0 0 0 2px var(--suite-press);
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+ .hcc-motion-root[data-hcc-motion="on"] :is(.ch-link,.ch li button,.vs-keys button,.hcc-care-detail .vc-btn,.hcc-page-subbar .vc-btn,.hcc-cmd-item):not(:disabled):not([aria-disabled="true"]):hover {
+ background-image:radial-gradient(ellipse 108px 52px at var(--suite-x,50%) var(--suite-y,50%),var(--suite-action-sheen),transparent);
+ }
+}
+.hcc-motion-root[data-hcc-motion="off"] :is(.ch-week i,.ch-wait,.ch-link,.ch li button,.vs-keys button,.hcc-care-detail .vc-btn,.hcc-page-subbar .vc-btn,.hcc-cmd-item) {
+ animation:none!important;transition:none!important;
+}
+.hcc-phone-user-icon,.hcc-phone-search-icon {display:none!important;}
+@media(max-width:900px),(pointer:coarse) {
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar :is(.hcc-cmd-btn,.hcc-user-btn,.hcc-logout-btn,.vsky-dd-item) {min-height:44px;}
+ .hcc-motion-root :is(.ch-link,.ch li button,.vs-keys button,.hcc-care-detail .vc-btn,.hcc-page-subbar .vc-btn,.hcc-cmd-item) {min-height:44px;touch-action:manipulation;}
+ html:has(.hcc-motion-root) body > .vefx-popover-backdrop :is(.vefx-trigger-btn,.vefx-close-btn,.vefx-preset-item) {min-height:44px!important;min-width:44px;touch-action:manipulation;}
+}
+@media(max-width:640px) {
+ html body .hcc-motion-root[data-suite-motion-root] > .vsky-topbar {position:sticky;grid-template-columns:minmax(0,1fr);gap:3px;}
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar-left {width:100%;box-sizing:border-box;padding-inline-end:100px;min-height:44px;}
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-brand-cluster {flex:1 1 auto;min-width:0;width:100%;}
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-brand {min-width:0;overflow:hidden;}
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-brand-name {display:inline!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-brand-sub {display:none;}
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar-right {position:static;gap:3px 5px;min-height:44px;}
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar-right :is(.hcc-user-btn,.hcc-logout-btn) {
+ position:absolute;top:4px;width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;margin:0;padding:0;justify-content:center;align-items:center;display:inline-flex;
+ }
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar-right .hcc-user-btn {right:calc(max(10px,env(safe-area-inset-right)) + 48px);}
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar-right .hcc-logout-btn {right:max(10px,env(safe-area-inset-right));}
+ html body .hcc-motion-root[data-suite-motion-root] :is(.hcc-user-label,.hcc-logout-label,.hcc-cmd-label,.hcc-cmd-btn .hcc-kbd) {display:none;}
+ html body .hcc-motion-root[data-suite-motion-root] :is(.hcc-phone-user-icon,.hcc-phone-search-icon) {display:inline!important;flex:none;}
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar-right .hcc-cmd-btn {
+ display:inline-flex!important;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;flex:0 0 44px;justify-content:center;align-items:center;
+ }
+}
+@media(prefers-reduced-motion:reduce) {
+ .hcc-motion-root :is(.ch-week i,.ch-wait,.ch-link,.ch li button,.vs-keys button,.hcc-care-detail .vc-btn,.hcc-page-subbar .vc-btn,.hcc-cmd-item) {animation:none!important;transition:none!important;}
+}
+
+@media(min-width:641px) and (max-width:768px) {
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar .hcc-cmd-btn {display:inline-flex!important;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;justify-content:center;align-items:center;}
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar :is(.hcc-cmd-label,.hcc-cmd-btn .hcc-kbd) {display:none;}
+ html body .hcc-motion-root[data-suite-motion-root] .vsky-topbar .hcc-phone-search-icon {display:inline!important;}
+}
+
+/* Put the intrinsic complaint table inside its own scroll viewport, not a clipped grid track. */
+.hcc-motion-root .hcc-complaints-workspace {grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;}
+.hcc-motion-root .hcc-complaints-workspace > *,
+.hcc-motion-root .hcc-complaints-workspace .vc-datagrid,
+.hcc-motion-root .hcc-complaints-workspace .vc-table-wrap {min-width:0;max-width:100%;}

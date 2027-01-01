@@ -13,6 +13,7 @@ import { MASTER_LIST } from './data/masterRegistry';
 import { getSavedAuth, saveAuth, setUnauthorizedHandler } from './api';
 import AuthModal from './components/AuthModal';
 import HccModal from './components/HccModal';
+import { HccChrome, HccPending } from './components/hccMotion.jsx';
 import DashboardPage from './pages/DashboardPage';
 import Care72hAndSurveyPage from './pages/Care72hAndSurveyPage';
 import WorkshopOpsPage from './pages/WorkshopOpsPage';
@@ -38,6 +39,25 @@ const LogOutIcon = () => (
     <line x1="21" x2="9" y1="12" y2="12" />
   </svg>
 );
+
+/* Approved MiniSSO LifeBuoy glyph (Lucide exact geometry, chrome scale).
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+*/
+const hccBrandGlyph = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/></svg>;
 
 const NAV_GROUPS = [
   {
@@ -434,13 +454,7 @@ function AppInner() {
 
   if (!session.checked || (!isAuthenticated && (!ssoError || ssoRetrying))) {
     return (
-      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a', padding: 20 }}>
-        <div style={{ maxWidth: 420, width: '100%', textAlign: 'center', padding: 28, background: '#1e293b', color: '#f8fafc', borderRadius: 16, border: '1px solid rgba(148,163,184,0.25)' }}>
-          <div className="hcc-brand-mark" style={{ margin: '0 auto 12px', width: 44, height: 44, fontSize: 16 }}>HC</div>
-          <h2 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 800 }}>MiniHCC · Đang chuyển tới MiniSSO</h2>
-          <p style={{ margin: 0, color: '#94a3b8', fontSize: 14 }}>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</p>
-        </div>
-      </div>
+      <HccPending full scene="session" label="Đang đồng bộ phiên đăng nhập tập trung MiniSSO…" />
     );
   }
 
@@ -471,12 +485,13 @@ function AppInner() {
       : activeKey;
 
   return (
-    <div className="vsky-shell">
+    <HccChrome mode={detailRoute || ["garage", "members", "care72h", "vin-survey", "appointments", "ro-history", "reminders", "noshows", "complaints", "tickets", "callbacks"].includes(activeKey) ? "care" : "management"}>
       {!isTemplateView && <VinaRowDetailHost />}
       <VinaSkyTopbar
         brandName="MiniHCC"
         brandSub="CSKH & Zalo"
         brandMark="HC"
+        brandIcon={hccBrandGlyph}
         showAppSwitcher={true}
         groups={TOP_NAV_GROUPS}
         activeKey={effectiveActiveKey}
@@ -492,8 +507,10 @@ function AppInner() {
                 setCmdOpen(true);
               }}
               title="Tìm nhanh phân hệ (Ctrl+K)"
+              aria-label="Tìm nhanh phân hệ"
             >
-              <span>Tìm nhanh</span>
+              <span className="hcc-cmd-label">Tìm nhanh</span>
+              <svg className="hcc-phone-search-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
               <span className="hcc-kbd">Ctrl+K</span>
             </button>
 
@@ -504,14 +521,17 @@ function AppInner() {
               className="vc-tb-btn hcc-user-btn"
               onClick={() => setSessionModalOpen(true)}
               title="Thông tin phiên MiniSSO & Tổ chức"
+              aria-label="Tài khoản và tổ chức"
             >
               <span className="hcc-user-label">[{displayTenant}] {displayName}</span>
+              <svg className="hcc-phone-user-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg>
             </button>
             <button
               type="button"
               className="vc-tb-btn hcc-logout-btn"
               onClick={logout}
               title="Đăng xuất"
+              aria-label="Đăng xuất"
             >
               <LogOutIcon />
               <span className="hcc-logout-label">Đăng xuất</span>
@@ -678,7 +698,7 @@ function AppInner() {
           {toast.text}
         </div>
       ) : null}
-    </div>
+    </HccChrome>
   );
 }
 

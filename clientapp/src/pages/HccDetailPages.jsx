@@ -1,3 +1,4 @@
+import { HccPending } from '../components/hccMotion.jsx';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { VinaDataGrid, useVinaPageExport } from '../vinacore-ui';
 import { apiFetch, exportCurrentTable } from '../api';
@@ -340,9 +341,7 @@ export function HccComplaintDetailPage({ complaintId, onBack, onOpenVehicle, onN
 
   if (loading) {
     return (
-      <div className="vc-card" style={{ padding: '28px', textAlign: 'center', color: '#64748b' }}>
-        Đang tải Hồ sơ Khiếu nại {complaintId}...
-      </div>
+      <HccPending label={`Đang tải Hồ sơ Khiếu nại ${complaintId}…`} />
     );
   }
 
@@ -363,7 +362,7 @@ export function HccComplaintDetailPage({ complaintId, onBack, onOpenVehicle, onN
   const targetVin = complaint.vin || matchedVehicle?.vin || '';
 
   return (
-    <div style={{ display: 'grid', gap: '14px' }}>
+    <div className="hcc-care-detail" style={{ display: 'grid', gap: '14px' }}>
       <div className="vc-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
         <div style={{ display: 'grid', gap: '6px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -819,9 +818,7 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
 
   if (loading) {
     return (
-      <div className="vc-card" style={{ padding: '28px', textAlign: 'center', color: '#64748b' }}>
-        Đang tải Hồ sơ Xe 360° ({vin})...
-      </div>
+      <HccPending label={`Đang tải Hồ sơ Xe 360° (${vin})…`} />
     );
   }
 
@@ -850,7 +847,7 @@ export function HccVehicleDetailPage({ vin, onBack, onOpenComplaint, onNotify })
   };
 
   return (
-    <div style={{ display: 'grid', gap: '14px' }}>
+    <div className="hcc-care-detail" style={{ display: 'grid', gap: '14px' }}>
       <div className="vc-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
           <img

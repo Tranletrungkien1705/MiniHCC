@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { VinaWorkflowMap, useVinaPageExport } from '../vinacore-ui';
 import { apiFetch, downloadFile } from '../api';
 import { VinaScene } from '../scene/VinaScene.jsx';
+import { HccPending } from '../components/hccMotion.jsx';
 
 const num = (n) => Number(n || 0).toLocaleString('vi-VN');
 const dec = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 1 }));
@@ -21,7 +22,7 @@ function useBlock(url, refreshKey) {
   useEffect(() => { load(); }, [load, refreshKey]);
   return [data, load];
 }
-const Wait = () => <div className="ch-wait" role="status" aria-label="Đang tải" />;
+const Wait = ({ label }) => <HccPending compact label={label} />;
 const Fail = ({ again }) => <p className="ch-fail" role="alert">Không tải được. <button type="button" className="ch-link" onClick={again}>Thử lại</button></p>;
 
 function Week({ rows, field, label }) {
@@ -77,12 +78,12 @@ export default function DashboardPage({ onNavigate, onOpenComplaint, refreshKey 
       <div className="ch-main">
         <section className="ch-hero">
           {d ? <><h1>Hồ sơ chờ xử lý<strong>{num(total)}</strong></h1><p>{late ? <button type="button" className="ch-link" onClick={() => onNavigate?.('complaints')}>{num(late)} khiếu nại đã quá hạn trả lời</button> : total ? 'Không có khiếu nại nào quá hạn.' : 'Các quầy đều trống, không còn ai phải chờ.'}</p></>
-            : d === null ? <><h1>Hồ sơ chờ xử lý</h1><Fail again={loadD} /></> : <Wait />}
+            : d === null ? <><h1>Hồ sơ chờ xử lý</h1><Fail again={loadD} /></> : <Wait label="Đang tải hồ sơ chờ xử lý…" />}
         </section>
 
         <section>
           <div className="ch-top"><h2>Khiếu nại cần trả lời</h2><button type="button" className="ch-link" onClick={() => onNavigate?.('complaints')}>Tất cả khiếu nại</button></div>
-          {complaints === undefined ? <Wait /> : complaints === null ? <Fail again={loadC} /> : !open.length ? <p className="ch-note">Không còn khiếu nại nào đang mở.</p> : (
+          {complaints === undefined ? <Wait label="Đang tải khiếu nại cần trả lời…" /> : complaints === null ? <Fail again={loadC} /> : !open.length ? <p className="ch-note">Không còn khiếu nại nào đang mở.</p> : (
             <ul className="ch-due">
               {open.slice(0, 5).map((c) => { const t = due(c.complaintMaxDTimeUtc); return (
                 <li key={c.complaintCodeSys}><button type="button" onClick={() => onOpenComplaint?.(c.complaintCodeSys)}><strong>{c.customerName}</strong><em className={t.late ? 'late' : undefined}>{t.text}</em><span>{c.complaintTagName || 'Chưa phân loại'}</span><span>{c.plateNo || c.customerPhone}</span></button></li>
@@ -93,7 +94,7 @@ export default function DashboardPage({ onNavigate, onOpenComplaint, refreshKey 
 
         <section>
           <div className="ch-top"><h2>Bảy ngày qua</h2>{week.length > 0 && <span className="ch-note">{week[0].dayLabel} – {week[week.length - 1].dayLabel}</span>}</div>
-          {d === undefined ? <Wait /> : d === null ? <Fail again={loadD} /> : (
+          {d === undefined ? <Wait label="Đang tải nhịp chăm sóc…" /> : d === null ? <Fail again={loadD} /> : (
             <div className="ch-weeks"><Week rows={week} field="calls72h" label="Cuộc gọi 72 giờ" /><Week rows={week} field="surveysCompleted" label="Khảo sát xong" /><Week rows={week} field="appointmentsBooked" label="Lịch hẹn đến xưởng" /></div>
           )}
         </section>
@@ -106,13 +107,13 @@ export default function DashboardPage({ onNavigate, onOpenComplaint, refreshKey 
 
       <section className="ch-low">
         <div className="ch-top"><h2>Cuộc gọi vừa xong</h2><button type="button" className="ch-link" onClick={() => onNavigate?.('care72h')}>Hàng đợi 72 giờ</button></div>
-        {calls === undefined ? <Wait /> : calls === null ? <Fail again={loadCalls} /> : !calls.length ? <p className="ch-note">Chưa có cuộc gọi nào.</p> : (
+        {calls === undefined ? <Wait label="Đang tải cuộc gọi vừa xong…" /> : calls === null ? <Fail again={loadCalls} /> : !calls.length ? <p className="ch-note">Chưa có cuộc gọi nào.</p> : (
           <ul className="ch-calls">{calls.slice(0, 6).map((c) => <li key={c.id || c.callId}><time>{when(c.startDTime)}</time><span>{c.outcome}</span><b className={c.satisfactionScore <= 3 ? 'low' : undefined}>{c.satisfactionScore}/5</b></li>)}</ul>
         )}
       </section>
       <section className="ch-low">
         <div className="ch-top"><h2>Đại lý</h2><button type="button" className="ch-link" onClick={() => onNavigate?.('reports')}>Bảng xếp hạng</button></div>
-        {d === undefined ? <Wait /> : d === null ? <Fail again={loadD} /> : !board.length ? <p className="ch-note">Chưa có đại lý nào.</p> : (
+        {d === undefined ? <Wait label="Đang tải số liệu đại lý…" /> : d === null ? <Fail again={loadD} /> : !board.length ? <p className="ch-note">Chưa có đại lý nào.</p> : (
           <table className="ch-table"><thead><tr><th>Đại lý</th><th>Đã gọi 72 giờ</th><th>Khách chấm</th><th>Khiếu nại</th></tr></thead>
             <tbody>{board.slice(0, 6).map((r) => <tr key={r.dealerCode}><td>{r.dealerName}</td><td>{r.care72hRate === null ? '—' : `${dec(r.care72hRate)}%`}</td><td>{r.avgCsat === null ? '—' : `${dec(r.avgCsat)}/5`}</td><td>{num(r.openComplaints)}</td></tr>)}</tbody></table>
         )}
