@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   VinaCopilotDrawer,
   VinaI18nProvider,
@@ -18,6 +18,7 @@ import Care72hAndSurveyPage from './pages/Care72hAndSurveyPage';
 import WorkshopOpsPage from './pages/WorkshopOpsPage';
 import ComplaintsAndCallPage from './pages/ComplaintsAndCallPage';
 import ZaloAndLoyaltyPage from './pages/ZaloAndLoyaltyPage';
+import HccZaloTemplatesPage, { HCC_TEMPLATE_EXPORT_KEY, templateSessionStamp } from './pages/HccZaloTemplatesPage';
 import MasterHubPage from './pages/MasterHubPage';
 import { HccComplaintDetailPage, HccVehicleDetailPage } from './pages/HccDetailPages';
 
@@ -124,6 +125,14 @@ function AppInner() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
   const [exportBusy, setExportBusy] = useState('');
+  // The existing menu section has no dedicated URL. Keep the live owner separate from stale page export closures.
+  const isTemplateView = activeKey === 'zalo-templates' && !detailRoute;
+  const templateViewRef = useRef(isTemplateView);
+  templateViewRef.current = isTemplateView;
+  const templateScope = templateSessionStamp(session, auth.user);
+  const templateScopeRef = useRef(templateScope);
+  templateScopeRef.current = templateScope;
+  const templateCurrent = scope => templateViewRef.current && templateScopeRef.current === scope && window.location.pathname === '/';
 
   const { exportConfig, setExportConfig } = useVinaPageExportContext();
 
@@ -170,6 +179,7 @@ function AppInner() {
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      templateViewRef.current = false;
       saveAuth('', null);
       setAuth({ token: '', user: null });
       setSession((s) => ({ ...s, authenticated: false, name: null, email: null, tenant: null, roles: [] }));
@@ -200,6 +210,7 @@ function AppInner() {
   }, [session?.ssoLoginUrl]);
 
   const logout = async () => {
+    templateViewRef.current = false;
     const hadLocalToken = Boolean(getSavedAuth().token);
     let ssoLogoutUrl = null;
     try {
@@ -224,13 +235,16 @@ function AppInner() {
 
   useEffect(() => {
     const onPop = () => {
-      setDetailRoute(parseDetailRoute(window.location.pathname));
+      const nextDetail = parseDetailRoute(window.location.pathname);
+      if (nextDetail) templateViewRef.current = false;
+      setDetailRoute(nextDetail);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
   const navigateSection = useCallback((nextKey) => {
+    templateViewRef.current = nextKey === 'zalo-templates';
     setActiveKey(nextKey);
     setDetailRoute(null);
     if (window.location.pathname !== '/') {
@@ -240,6 +254,7 @@ function AppInner() {
 
   const openComplaintDetail = useCallback((id) => {
     if (!id) return;
+    templateViewRef.current = false;
     const url = `/complaints/${encodeURIComponent(id)}`;
     window.history.pushState({}, '', url);
     setActiveKey('complaints');
@@ -248,6 +263,7 @@ function AppInner() {
 
   const openVehicleDetail = useCallback((vin) => {
     if (!vin) return;
+    templateViewRef.current = false;
     const url = `/vehicles/${encodeURIComponent(vin)}`;
     window.history.pushState({}, '', url);
     setActiveKey('garage');
@@ -269,7 +285,9 @@ function AppInner() {
   }, [activeKey, detailRoute, setExportConfig]);
 
   const handleTopbarExport = async (kind) => {
-    if (exportBusy) return;
+    const templateExport = exportConfig?.screenKey === HCC_TEMPLATE_EXPORT_KEY;
+    const exportScope = templateExport ? templateScopeRef.current : null;
+    if (exportBusy || templateViewRef.current !== templateExport) return;
     const handler = kind === 'xlsx' ? exportConfig?.onExportExcel : exportConfig?.onExportPdf;
     if (!handler) {
       notify(`Màn hình "${activeMeta.label}" đang tải dữ liệu để xuất ${kind.toUpperCase()}. Vui lòng thử lại sau giây lát.`, true);
@@ -277,9 +295,11 @@ function AppInner() {
     }
     setExportBusy(kind);
     try {
-      await handler();
+      const result = await handler();
+      if (templateViewRef.current !== templateExport || (templateExport && (result === false || templateScopeRef.current !== exportScope))) return;
       notify(`Đã xuất ${kind === 'xlsx' ? 'Excel (.xlsx)' : 'PDF (.pdf)'} · ${exportConfig?.title || activeMeta.label}.`);
     } catch (e) {
+      if (templateViewRef.current !== templateExport || (templateExport && templateScopeRef.current !== exportScope)) return;
       notify(e.message || 'Xuất tệp thất bại.', true);
     } finally {
       setExportBusy('');
@@ -394,7 +414,8 @@ function AppInner() {
         />
       );
     }
-    if (activeKey === 'zalo-campaigns' || activeKey === 'zalo-templates' || activeKey === 'members' || activeKey === 'garage') {
+    if (activeKey === 'zalo-templates') return <HccZaloTemplatesPage refreshKey={refreshKey} scopeKey={templateScope} isViewCurrent={templateCurrent} onTabChange={navigateSection} />;
+    if (activeKey === 'zalo-campaigns' || activeKey === 'members' || activeKey === 'garage') {
       return (
         <ZaloAndLoyaltyPage
           initialTab={activeKey}
@@ -442,7 +463,7 @@ function AppInner() {
     );
   }
 
-  const showPageExport = Boolean(exportConfig?.onExportExcel || exportConfig?.onExportPdf);
+  const showPageExport = (isTemplateView === (exportConfig?.screenKey === HCC_TEMPLATE_EXPORT_KEY)) && Boolean(exportConfig?.onExportExcel || exportConfig?.onExportPdf);
   const effectiveActiveKey = detailRoute?.kind === 'complaint'
     ? 'complaints'
     : detailRoute?.kind === 'vehicle'
@@ -451,7 +472,7 @@ function AppInner() {
 
   return (
     <div className="vsky-shell">
-      <VinaRowDetailHost />
+      {!isTemplateView && <VinaRowDetailHost />}
       <VinaSkyTopbar
         brandName="MiniHCC"
         brandSub="CSKH & Zalo"
@@ -626,7 +647,7 @@ function AppInner() {
         </HccModal>
       ) : null}
 
-      <VinaCopilotDrawer
+      {!isTemplateView && <VinaCopilotDrawer
         key={session.email || auth.user?.email || 'guest'}
         botName="HccCareCopilot"
         ssoLoginUrl="/api/auth/sso/login"
@@ -650,7 +671,7 @@ function AppInner() {
           setRefreshKey((k) => k + 1);
           notify('HccCareCopilot đã xác nhận thực thi & đồng bộ dữ liệu.');
         }}
-      />
+      />}
 
       {toast ? (
         <div className={`hcc-toast ${toast.isError ? 'hcc-toast-err' : 'hcc-toast-ok'}`} role="status">
