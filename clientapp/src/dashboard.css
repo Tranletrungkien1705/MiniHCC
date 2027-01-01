@@ -59,3 +59,33 @@
 
 /* The shared top bar and buttons take the colour of this app */
 html:root { --vc-brand: #5c4c00; --vc-brand-dk: #433700; --vc-brand-soft: #fbf5e1; --vc-tint: #fbf5e1; --vsky-brand: #5c4c00; --vsky-brand-hover: #433700; --vsky-brand-soft: #fbf5e1; --vsky-brand-border: #e0d29f; }
+
+/* Data-first narrow workspace: the real service counter is available after urgent work,
+   with the same native scene controls now visible on touch and keyboard. */
+@media (max-width: 960px) {
+  .ch-main {gap:24px;padding-top:18px;}
+  .ch-hero strong {font-size:clamp(78px,22vw,112px);}
+  .ch-hall {
+    --hall-height:clamp(166px,40vw,235px);
+    order:0;height:auto;min-height:0;margin:18px 0 0;overflow:visible;
+    background:#faf3de;border:1px solid #e4dabd;border-radius:14px;
+  }
+  .ch-hall .vs {height:auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);}
+  .ch-hall .vs canvas {position:relative;inset:auto;display:block;width:100%;height:var(--hall-height);border-radius:13px 13px 0 0;}
+  .ch-hall .vs-keys {
+    position:relative;width:auto;height:auto;clip-path:none;overflow:visible;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr));
+    gap:1px;background:#e4dabd;border-radius:0 0 13px 13px;
+  }
+  .ch-hall .vs-keys button {
+    min-height:44px;min-width:0;border:0;padding:9px 12px;background:#fffdf7;
+    font:inherit;font-size:13px;font-weight:650;color:#493d20;white-space:normal;
+    text-align:start;overflow-wrap:anywhere;touch-action:manipulation;
+  }
+  .ch-hall .vs-keys button:focus-visible {position:relative;z-index:1;outline:2px solid #765500;outline-offset:-3px;}
+  .ch-hall .vs-now {
+    top:calc(var(--hall-height) - 45px);bottom:auto;max-width:calc(100% - 20px);
+    font-size:12px;padding:6px 10px;white-space:normal;overflow-wrap:anywhere;
+  }
+  .ch-hall .ch-none {position:static;margin:8px 14px;font-size:14px;}
+}
